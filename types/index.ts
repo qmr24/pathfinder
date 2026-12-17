@@ -33,6 +33,7 @@ export type MonthlyAssessment = {
   assessment_number: number;
   subject_id: string;
   max_marks: number;
+  subject?: Subject;
 };
 
 // A student's mark for a monthly assessment
