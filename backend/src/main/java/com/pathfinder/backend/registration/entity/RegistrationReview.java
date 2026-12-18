@@ -27,7 +27,7 @@ public class RegistrationReview {
     @Column(name = "decision", nullable = false, length = 20)
     private String decision;
 
-    @Column(name = "remarks")
+    @Column(name = "remarks", columnDefinition = "TEXT")
     private String remarks;
 
     @CreationTimestamp
@@ -35,6 +35,19 @@ public class RegistrationReview {
     private OffsetDateTime reviewedAt;
 
     protected RegistrationReview() {
+        // Required by JPA
+    }
+
+    public RegistrationReview(
+            User user,
+            User reviewedBy,
+            String decision,
+            String remarks) {
+
+        this.user = user;
+        this.reviewedBy = reviewedBy;
+        this.decision = decision;
+        this.remarks = remarks;
     }
 
     public UUID getId() {
