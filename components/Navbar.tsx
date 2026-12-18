@@ -11,6 +11,7 @@ export default function Navbar() {
     { href: "/resources", label: "Resources" },
     { href: "/about",     label: "About" },
     { href: "/contact",   label: "Contact" },
+    { href: "/register",   label: "Apply" },
   ];
 
   return (
