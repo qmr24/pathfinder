@@ -1,10 +1,8 @@
-
 package com.pathfinder.backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -21,9 +19,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http,
+            DatabaseUserDetailsService userDetailsService)
+            throws Exception {
 
         http
+            .userDetailsService(userDetailsService)
+
             .csrf(csrf -> csrf.disable())
 
             .sessionManagement(session -> session
@@ -31,15 +33,26 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+                // Public student registration
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/registrations"
                 ).permitAll()
 
+                // Administrator endpoints
+                .requestMatchers("/api/admin/**")
+                .hasRole("ADMIN")
+
+                // Student endpoints
+                .requestMatchers("/api/student/**")
+                .hasRole("STUDENT")
+
+                // Other endpoints require authentication
                 .anyRequest().authenticated()
             )
 
-            .httpBasic(Customizer.withDefaults());
+            .httpBasic(basic -> {});
 
         return http.build();
     }
