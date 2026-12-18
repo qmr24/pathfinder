@@ -3,6 +3,7 @@ package com.pathfinder.backend.registration.service;
 import com.pathfinder.backend.exception.InvalidRegistrationStateException;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
 import com.pathfinder.backend.registration.entity.RegistrationReview;
+import com.pathfinder.backend.registration.event.StudentApplicationApprovedEvent;
 import com.pathfinder.backend.registration.repository.RegistrationReviewRepository;
 import com.pathfinder.backend.user.entity.User;
 import com.pathfinder.backend.user.repository.UserRepository;
@@ -14,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.Optional;
@@ -31,6 +33,9 @@ class AdminRegistrationReviewServiceTest {
     @Mock
     private RegistrationReviewRepository reviewRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @InjectMocks
     private AdminRegistrationReviewService reviewService;
 
@@ -40,19 +45,11 @@ class AdminRegistrationReviewServiceTest {
     @Test
     void approveStudentApplicationSuccessfully() {
 
-        User admin = new User(
-                "admin@example.com", "ADMIN", "ACTIVE"
-        );
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
+        User student = new User("student@example.com", "STUDENT", "PENDING");
 
-        User student = new User(
-                "student@example.com", "STUDENT", "PENDING"
-        );
-
-        when(userRepository.findById(adminId))
-                .thenReturn(Optional.of(admin));
-
-        when(userRepository.findById(studentId))
-                .thenReturn(Optional.of(student));
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(student));
 
         reviewService.reviewApplication(
                 studentId, adminId, " approved ", "Application verified."
@@ -62,24 +59,21 @@ class AdminRegistrationReviewServiceTest {
 
         verify(userRepository).save(student);
         verify(reviewRepository).save(any(RegistrationReview.class));
+        verify(eventPublisher).publishEvent(
+                new StudentApplicationApprovedEvent(
+                        studentId, "student@example.com"
+                )
+        );
     }
 
     @Test
     void rejectStudentApplicationSuccessfully() {
 
-        User admin = new User(
-                "admin@example.com", "ADMIN", "ACTIVE"
-        );
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
+        User student = new User("student@example.com", "STUDENT", "PENDING");
 
-        User student = new User(
-                "student@example.com", "STUDENT", "PENDING"
-        );
-
-        when(userRepository.findById(adminId))
-                .thenReturn(Optional.of(admin));
-
-        when(userRepository.findById(studentId))
-                .thenReturn(Optional.of(student));
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(student));
 
         reviewService.reviewApplication(
                 studentId, adminId, "REJECTED", "Application rejected."
@@ -89,13 +83,13 @@ class AdminRegistrationReviewServiceTest {
 
         verify(userRepository).save(student);
         verify(reviewRepository).save(any(RegistrationReview.class));
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
     void missingAdminThrowsResourceNotFoundException() {
 
-        when(userRepository.findById(adminId))
-                .thenReturn(Optional.empty());
+        when(userRepository.findById(adminId)).thenReturn(Optional.empty());
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -105,22 +99,17 @@ class AdminRegistrationReviewServiceTest {
         );
 
         verify(userRepository, never()).save(any(User.class));
-        verify(reviewRepository, never())
-                .save(any(RegistrationReview.class));
+        verify(reviewRepository, never()).save(any(RegistrationReview.class));
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
     void missingStudentThrowsResourceNotFoundException() {
 
-        User admin = new User(
-                "admin@example.com", "ADMIN", "ACTIVE"
-        );
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
 
-        when(userRepository.findById(adminId))
-                .thenReturn(Optional.of(admin));
-
-        when(userRepository.findById(studentId))
-                .thenReturn(Optional.empty());
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.findById(studentId)).thenReturn(Optional.empty());
 
         assertThrows(
                 ResourceNotFoundException.class,
@@ -130,19 +119,16 @@ class AdminRegistrationReviewServiceTest {
         );
 
         verify(userRepository, never()).save(any(User.class));
-        verify(reviewRepository, never())
-                .save(any(RegistrationReview.class));
+        verify(reviewRepository, never()).save(any(RegistrationReview.class));
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
     void nonAdminCannotReviewApplication() {
 
-        User nonAdmin = new User(
-                "user@example.com", "STUDENT", "ACTIVE"
-        );
+        User nonAdmin = new User("user@example.com", "STUDENT", "ACTIVE");
 
-        when(userRepository.findById(adminId))
-                .thenReturn(Optional.of(nonAdmin));
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(nonAdmin));
 
         assertThrows(
                 AccessDeniedException.class,
@@ -152,26 +138,18 @@ class AdminRegistrationReviewServiceTest {
         );
 
         verify(userRepository, never()).save(any(User.class));
-        verify(reviewRepository, never())
-                .save(any(RegistrationReview.class));
+        verify(reviewRepository, never()).save(any(RegistrationReview.class));
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
     void alreadyReviewedApplicationCannotBeReviewedAgain() {
 
-        User admin = new User(
-                "admin@example.com", "ADMIN", "ACTIVE"
-        );
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
+        User student = new User("student@example.com", "STUDENT", "APPROVED");
 
-        User student = new User(
-                "student@example.com", "STUDENT", "APPROVED"
-        );
-
-        when(userRepository.findById(adminId))
-                .thenReturn(Optional.of(admin));
-
-        when(userRepository.findById(studentId))
-                .thenReturn(Optional.of(student));
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(student));
 
         assertThrows(
                 InvalidRegistrationStateException.class,
@@ -183,7 +161,43 @@ class AdminRegistrationReviewServiceTest {
         assertEquals("APPROVED", student.getAccountStatus());
 
         verify(userRepository, never()).save(any(User.class));
-        verify(reviewRepository, never())
-                .save(any(RegistrationReview.class));
+        verify(reviewRepository, never()).save(any(RegistrationReview.class));
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void publishesApprovalEventWhenStudentIsApproved() {
+
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
+        User student = new User("student@example.com", "STUDENT", "PENDING");
+
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(student));
+
+        reviewService.reviewApplication(
+                studentId, adminId, "APPROVED", "Verified."
+        );
+
+        verify(eventPublisher).publishEvent(
+                new StudentApplicationApprovedEvent(
+                        studentId, "student@example.com"
+                )
+        );
+    }
+
+    @Test
+    void doesNotPublishApprovalEventWhenApplicationIsRejected() {
+
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
+        User student = new User("student@example.com", "STUDENT", "PENDING");
+
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(userRepository.findById(studentId)).thenReturn(Optional.of(student));
+
+        reviewService.reviewApplication(
+                studentId, adminId, "REJECTED", "Not eligible."
+        );
+
+        verify(eventPublisher, never()).publishEvent(any());
     }
 }

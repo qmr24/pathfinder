@@ -37,7 +37,8 @@ public class SecurityConfig {
                 // Public student registration
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/api/registrations"
+                    "/api/registrations",
+                    "/api/activation"
                 ).permitAll()
 
                 // Administrator endpoints

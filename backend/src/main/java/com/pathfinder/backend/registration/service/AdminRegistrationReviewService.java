@@ -3,10 +3,12 @@ package com.pathfinder.backend.registration.service;
 import com.pathfinder.backend.exception.InvalidRegistrationStateException;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
 import com.pathfinder.backend.registration.entity.RegistrationReview;
+import com.pathfinder.backend.registration.event.StudentApplicationApprovedEvent;
 import com.pathfinder.backend.registration.repository.RegistrationReviewRepository;
 import com.pathfinder.backend.user.entity.User;
 import com.pathfinder.backend.user.repository.UserRepository;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,13 +21,16 @@ public class AdminRegistrationReviewService {
 
     private final UserRepository userRepository;
     private final RegistrationReviewRepository reviewRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AdminRegistrationReviewService(
             UserRepository userRepository,
-            RegistrationReviewRepository reviewRepository) {
+            RegistrationReviewRepository reviewRepository,
+            ApplicationEventPublisher eventPublisher) {
 
         this.userRepository = userRepository;
         this.reviewRepository = reviewRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -85,5 +90,14 @@ public class AdminRegistrationReviewService {
         );
 
         reviewRepository.save(review);
+
+        if ("APPROVED".equals(normalizedDecision)) {
+            eventPublisher.publishEvent(
+                    new StudentApplicationApprovedEvent(
+                            studentId,
+                            student.getEmail()
+                    )
+            );
+        }
     }
 }
