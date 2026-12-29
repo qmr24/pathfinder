@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
+import {
+  backendHeaders,
+  forwardBackendCookies,
+  getBackendUrl,
+} from "@/lib/server/backend-proxy";
 
 export async function POST(request: Request) {
-  const backendUrl = process.env.BACKEND_API_URL;
+  const backendUrl = getBackendUrl();
 
   if (!backendUrl) {
     return NextResponse.json(
@@ -61,22 +66,19 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await fetch(
-      `${backendUrl.replace(/\/+$/, "")}/api/registrations`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          firstName,
-          lastName,
-          phoneNumber: phoneNumber || null,
-          dateOfBirth: dateOfBirth || null,
-          address: address || null,
-        }),
-        cache: "no-store",
-      }
-    );
+    const response = await fetch(`${backendUrl}/api/registrations`, {
+      method: "POST",
+      headers: backendHeaders(request),
+      body: JSON.stringify({
+        email,
+        firstName,
+        lastName,
+        phoneNumber: phoneNumber || null,
+        dateOfBirth: dateOfBirth || null,
+        address: address || null,
+      }),
+      cache: "no-store",
+    });
 
     const result = await response.json().catch(() => null);
 
@@ -87,7 +89,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(
+    const nextResponse = NextResponse.json(
       {
         message:
           typeof result?.message === "string"
@@ -98,6 +100,8 @@ export async function POST(request: Request) {
       },
       { status: response.status }
     );
+
+    return forwardBackendCookies(response, nextResponse);
   } catch {
     return NextResponse.json(
       { message: "Unable to connect to the registration service." },

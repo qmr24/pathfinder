@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
+import {
+  backendHeaders,
+  forwardBackendCookies,
+  getBackendUrl,
+} from "@/lib/server/backend-proxy";
 
 export async function POST(request: Request) {
-  const backendUrl = process.env.BACKEND_API_URL;
+  const backendUrl = getBackendUrl();
 
   if (!backendUrl) {
     return NextResponse.json(
@@ -39,20 +44,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await fetch(
-      `${backendUrl.replace(/\/+$/, "")}/api/activation`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          token: body.token,
-          password: body.password,
-        }),
-        cache: "no-store",
-      }
-    );
+    const response = await fetch(`${backendUrl}/api/activation`, {
+      method: "POST",
+      headers: backendHeaders(request),
+      body: JSON.stringify({
+        token: body.token,
+        password: body.password,
+      }),
+      cache: "no-store",
+    });
 
     const result = await response.json().catch(() => null);
 
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(
+    const nextResponse = NextResponse.json(
       {
         message:
           typeof result?.message === "string"
@@ -74,6 +74,8 @@ export async function POST(request: Request) {
       },
       { status: response.status }
     );
+
+    return forwardBackendCookies(response, nextResponse);
   } catch {
     return NextResponse.json(
       { message: "Unable to connect to the activation service." },

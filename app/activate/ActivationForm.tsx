@@ -38,10 +38,28 @@ export default function ActivationForm({ token }: ActivationFormProps) {
     setLoading(true);
 
     try {
+      const csrfResponse = await fetch("/api/auth/csrf", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to obtain a security token.");
+      }
+
+      const csrf = await csrfResponse.json();
+
+      if (!csrf.token || csrf.headerName !== "X-CSRF-TOKEN") {
+        throw new Error("Invalid security token response.");
+      }
+
       const response = await fetch("/api/activation", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
+          [csrf.headerName]: csrf.token,
         },
         body: JSON.stringify({ token, password }),
       });

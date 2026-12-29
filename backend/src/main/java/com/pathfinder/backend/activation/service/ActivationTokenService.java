@@ -36,6 +36,7 @@ public class ActivationTokenService {
         this.userRepository = userRepository;
     }
 
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public GeneratedActivationToken createToken(UUID studentId) {
 
