@@ -23,6 +23,8 @@ export default function AdminRegistrationReview() {
   useEffect(() => { void load().catch(() => setMessage("Unable to load pending applications.")); }, []);
 
   async function review(application: Application, decision: "APPROVED" | "REJECTED") {
+    const verb = decision === "APPROVED" ? "Approve" : "Reject";
+    if (!window.confirm(`${verb} the application from ${application.email}? This cannot be undone here.`)) return;
     setBusyId(application.studentId); setMessage("");
     try {
       const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });

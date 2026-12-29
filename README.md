@@ -31,10 +31,11 @@ The backend reads these names from its process environment (and may import a loc
 | `RESEND_API_KEY` | Email delivery API credential |
 | `RESEND_FROM_EMAIL` | Sender address used for registration messages |
 | `FRONTEND_URL` | Frontend origin used in activation links; defaults to the local frontend origin |
+| `SESSION_COOKIE_SECURE` | Set to `true` when served over HTTPS; defaults to `false` for local development |
 | `ADMIN_EMAIL` | Optional bootstrap administrator email |
 | `ADMIN_PASSWORD` | Optional bootstrap administrator password |
 
-The frontend server uses `BACKEND_API_URL` to reach Spring Boot. Do not put database or email credentials in `NEXT_PUBLIC_*` variables. Keep local environment files out of Git and do not include secret values in logs or support reports.
+The frontend server uses `BACKEND_API_URL` to reach Spring Boot. `NEXT_PUBLIC_CONTACT_EMAIL` (optional, read at build time) is the public address shown on the Contact page. Do not put database or email credentials in `NEXT_PUBLIC_*` variables. Keep local environment files out of Git and do not include secret values in logs or support reports.
 
 The datasource and Flyway use the same `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` settings. Flyway is enabled by the current backend configuration, so starting Spring Boot can apply pending migrations. Confirm the database identity and pending migration set before starting against any shared database. Never point a local run at the staging project by accident.
 
