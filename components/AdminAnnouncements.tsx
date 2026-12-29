@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toLocalInput } from "@/lib/client/api";
 
 type Announcement = { id: string; title: string; content: string; published: boolean; expiresAt: string | null };
 
@@ -41,7 +42,7 @@ export default function AdminAnnouncements() {
 
   function edit(item: Announcement) {
     setEditingId(item.id); setTitle(item.title); setContent(item.content);
-    setExpiresAt(item.expiresAt ? item.expiresAt.slice(0, 16) : "");
+    setExpiresAt(toLocalInput(item.expiresAt));
   }
 
   async function setPublished(item: Announcement, published: boolean) {

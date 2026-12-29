@@ -8,7 +8,7 @@ export async function POST(request: NextRequest, context: Context) {
   if (!backendUrl) return NextResponse.json({ message: "Registration service is not configured." }, { status: 503 });
   try {
     const { studentId } = await context.params;
-    const response = await fetch(`${backendUrl}/api/admin/registrations/${studentId}/review`, {
+    const response = await fetch(`${backendUrl}/api/admin/registrations/${encodeURIComponent(studentId)}/review`, {
       method: "POST", headers: backendHeaders(request), body: await request.text(), cache: "no-store",
     });
     const result = new NextResponse(await response.text(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" } });

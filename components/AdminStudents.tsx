@@ -1,13 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import StudentAccountActions, { ManagedStudent } from "@/components/StudentAccountActions";
 
-type Student = {
-  id: string; email: string; firstName: string; lastName: string;
-  phoneNumber: string | null; dateOfBirth: string | null; address: string | null;
-  nic: string | null; school: string | null; alExamYear: number | null;
-  accountStatus: "PENDING" | "APPROVED" | "REJECTED" | "ACTIVE"; registeredAt: string;
-};
+type Student = ManagedStudent;
 type Subject = { id: string; code: string; name: string; active: boolean };
 type Enrolment = { id: string; subject: Subject; active: boolean };
 
@@ -105,7 +101,7 @@ export default function AdminStudents() {
     <form onSubmit={search} className="mt-4 grid gap-3 sm:grid-cols-[1fr_12rem_auto]">
       <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} placeholder="Search name, email, or NIC" aria-label="Search students" className="rounded border border-gray-300 px-3 py-2 text-sm" />
       <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter account status" className="rounded border border-gray-300 px-3 py-2 text-sm">
-        <option value="">All account statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="ACTIVE">Active</option>
+        <option value="">All account statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option>
       </select>
       <button className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white">Search</button>
     </form>
@@ -127,6 +123,10 @@ export default function AdminStudents() {
               <div><dt className="text-xs text-gray-500">Registered</dt><dd>{new Date(selected.registeredAt).toLocaleDateString()}</dd></div>
               <div className="sm:col-span-2"><dt className="text-xs text-gray-500">Address</dt><dd>{selected.address || "—"}</dd></div>
             </dl>
+            <StudentAccountActions key={selected.id} student={selected} onChange={(next) => {
+              setSelected(next);
+              setStudents((current) => current.map((item) => (item.id === next.id ? next : item)));
+            }} />
             <h4 className="mt-5 font-medium text-navy-900">Subject enrolments</h4>
             <div className="mt-2 divide-y divide-gray-200">
               {subjects.map((subject) => {

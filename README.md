@@ -70,7 +70,11 @@ The frontend is available at `http://localhost:3000`. Without the backend, publi
 
 Backend API groups include `/api/auth/*`, `/api/registrations`, `/api/activation`, `/api/admin/*`, and `/api/student/*`. Admin endpoints include student search/detail and student-subject enrolment management. Student endpoints include the signed-in profile, own enrolments, published results, announcements, and published resource metadata. Admin and student access is enforced by Spring Security roles; state-changing requests require CSRF tokens.
 
-The account model currently uses `PENDING`, `APPROVED`, `REJECTED`, and `ACTIVE`. Admins review pending registrations; approved students complete activation through the existing activation-token workflow. There is no deactivated account state in the current schema, so the admin UI does not add a separate deactivation value.
+Accounts are `PENDING`, `APPROVED`, `REJECTED`, `ACTIVE` or `SUSPENDED`. Admins review pending registrations; approved students activate through an emailed link, which an admin can resend. Suspending a student ends their sessions and blocks sign-in until reactivation.
+
+Password recovery is at `/forgot-password`; links expire after one hour. Sign-in is limited to five attempts per email in 15 minutes. Limits are held in memory, so they apply per backend instance.
+
+Examinations move from draft to published (visible to students) and then completed, or can be cancelled.
 
 ## Database and migrations
 
@@ -96,5 +100,7 @@ Backend test suite:
 cd backend
 ./mvnw test
 ```
+
+CI also runs an end-to-end test against a throwaway PostgreSQL container. It runs only when `PATHFINDER_IT_DB_URL` points at localhost.
 
 Database-backed verification and browser testing of authenticated admin/student workflows require a verified non-production/local database target and usable test accounts. Never use undocumented demo credentials or change database records to prepare a visual review.

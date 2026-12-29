@@ -43,6 +43,13 @@ export default function StudentDashboardOverview() {
     ? Math.round(marks.reduce((total, item) => total + (Number(item.marksObtained) / item.maxMarks) * 100, 0) / marks.length)
     : null;
 
+  const bySubject = Object.entries(
+    (results?.monthlyResults ?? []).reduce<Record<string, number[]>>((groups, item) => {
+      (groups[item.subjectCode] ??= []).push((Number(item.marksObtained) / item.maxMarks) * 100);
+      return groups;
+    }, {}),
+  ).map(([code, scores]) => [code, Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)] as const);
+
   return <>
     <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
       <h2 className="text-lg font-semibold text-navy-900">Student profile</h2>
@@ -62,6 +69,12 @@ export default function StudentDashboardOverview() {
         <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-500">Published term results</p><p className="mt-1 text-2xl font-semibold text-navy-900">{results.termResults.length}</p></div>
         <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-500">Average of published marks</p><p className="mt-1 text-2xl font-semibold text-navy-900">{average === null ? "—" : `${average}%`}</p></div>
       </div>}
+      {bySubject.length > 0 && <ul className="mt-4 space-y-2" aria-label="Average monthly mark by subject">
+        {bySubject.map(([code, score]) => <li key={code} className="text-sm text-gray-700">
+          <div className="flex justify-between"><span>{code}</span><span>{score}%</span></div>
+          <div className="mt-1 h-2 rounded bg-gray-100" aria-hidden="true"><div className="h-2 rounded bg-navy-700" style={{ width: `${score}%` }} /></div>
+        </li>)}
+      </ul>}
       {results && marks.length === 0 && <p className="mt-3 text-sm text-gray-500">Your published results will appear here when available. Draft marks are not included.</p>}
       {results && results.monthlyResults.slice(0, 3).map((item) => <p key={item.id} className="mt-3 text-sm text-gray-700">{item.subjectCode} · {item.assessmentTitle}: {item.marksObtained}/{item.maxMarks}</p>)}
       <a href="/marks" className="mt-4 inline-block text-sm font-medium text-navy-700 hover:text-navy-900">View all published results →</a>

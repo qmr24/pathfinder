@@ -8,7 +8,7 @@ export async function PUT(request: NextRequest, context: Context) {
   if (!backendUrl) return NextResponse.json({ message: "Academic service is not configured." }, { status: 503 });
   try {
     const { assessmentId } = await context.params;
-    const response = await fetch(`${backendUrl}/api/admin/assessments/${assessmentId}/publication`, {
+    const response = await fetch(`${backendUrl}/api/admin/assessments/${encodeURIComponent(assessmentId)}/publication`, {
       method: "PUT", headers: backendHeaders(request), body: await request.text(), cache: "no-store",
     });
     const result = new NextResponse(await response.text(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" } });

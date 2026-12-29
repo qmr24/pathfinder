@@ -8,7 +8,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   if (!backendUrl) return NextResponse.json({ message: "Resource service is not configured." }, { status: 503 });
   try {
     const { id } = await context.params;
-    const response = await fetch(`${backendUrl}/api/admin/resources/${id}/publication`, {
+    const response = await fetch(`${backendUrl}/api/admin/resources/${encodeURIComponent(id)}/publication`, {
       method: "PATCH", headers: backendHeaders(request), body: await request.text(), cache: "no-store",
     });
     const result = new NextResponse(await response.text(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" } });

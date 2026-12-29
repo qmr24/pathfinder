@@ -8,7 +8,7 @@ export async function GET(request: NextRequest, context: Context) {
   if (!backendUrl) return NextResponse.json({ message: "Academic service is not configured." }, { status: 503 });
   try {
     const { assessmentId } = await context.params;
-    const response = await fetch(`${backendUrl}/api/admin/assessments/${assessmentId}/marks`, {
+    const response = await fetch(`${backendUrl}/api/admin/assessments/${encodeURIComponent(assessmentId)}/marks`, {
       headers: backendHeaders(request), cache: "no-store",
     });
     const result = new NextResponse(await response.text(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" } });

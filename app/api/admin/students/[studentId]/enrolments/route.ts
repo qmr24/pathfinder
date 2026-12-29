@@ -8,7 +8,7 @@ async function forward(request: NextRequest, context: Context, method: "GET" | "
   if (!backendUrl) return NextResponse.json({ message: "Enrolment service is not configured." }, { status: 503 });
   try {
     const { studentId } = await context.params;
-    const response = await fetch(`${backendUrl}/api/admin/students/${studentId}/enrolments`, {
+    const response = await fetch(`${backendUrl}/api/admin/students/${encodeURIComponent(studentId)}/enrolments`, {
       method, headers: backendHeaders(request),
       ...(method === "PUT" ? { body: await request.text() } : {}), cache: "no-store",
     });

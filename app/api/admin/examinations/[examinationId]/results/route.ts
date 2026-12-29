@@ -8,7 +8,7 @@ async function forward(request: NextRequest, context: Context, method: "GET" | "
   if (!backendUrl) return NextResponse.json({ message: "Exam service is not configured." }, { status: 503 });
   try {
     const { examinationId } = await context.params;
-    const response = await fetch(`${backendUrl}/api/admin/examinations/${examinationId}/results`, {
+    const response = await fetch(`${backendUrl}/api/admin/examinations/${encodeURIComponent(examinationId)}/results`, {
       method, headers: backendHeaders(request),
       ...(method === "POST" ? { body: await request.text() } : {}), cache: "no-store",
     });

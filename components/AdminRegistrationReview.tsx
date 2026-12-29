@@ -12,6 +12,7 @@ type Application = {
 export default function AdminRegistrationReview() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function load() {
@@ -20,7 +21,7 @@ export default function AdminRegistrationReview() {
     setApplications(await response.json());
   }
 
-  useEffect(() => { void load().catch(() => setMessage("Unable to load pending applications.")); }, []);
+  useEffect(() => { void load().catch(() => setMessage("Unable to load pending applications.")).finally(() => setLoading(false)); }, []);
 
   async function review(application: Application, decision: "APPROVED" | "REJECTED") {
     const verb = decision === "APPROVED" ? "Approve" : "Reject";
@@ -59,7 +60,7 @@ export default function AdminRegistrationReview() {
           </div>
         </div>
       </article>)}
-      {applications.length === 0 && <p className="py-4 text-sm text-gray-500">No pending applications.</p>}
+      {applications.length === 0 && <p className="py-4 text-sm text-gray-500">{loading ? "Loading applications…" : "No pending applications."}</p>}
     </div>
   </section>;
 }

@@ -1,130 +1,151 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { messageOf, send, toLocalInput } from "@/lib/client/api";
 
-type Examination = { id: string; title: string; startsAt: string; maxMarks: number; status: string };
+type Examination = { id: string; title: string; description: string | null; startsAt: string; endsAt: string; venue: string; capacity: number; maxMarks: number; status: string };
 type Result = { id: string; studentEmail: string; marksObtained: number; maxMarks: number; grade: string | null; status: string };
+type Student = { id: string; email: string; firstName: string; lastName: string };
 
-async function csrfHeaders() {
-  const response = await fetch("/api/auth/csrf", { cache: "no-store" });
-  const csrf = await response.json();
-  if (!response.ok || !csrf.token || !csrf.headerName) throw new Error("Could not obtain a security token.");
-  return { "Content-Type": "application/json", [csrf.headerName]: csrf.token };
+const emptyExam = { title: "", startsAt: "", endsAt: "", venue: "", capacity: "100", maxMarks: "100" };
+const transitions: Record<string, [string, string][]> = {
+  DRAFT: [["PUBLISHED", "Publish"], ["CANCELLED", "Cancel examination"]],
+  PUBLISHED: [["DRAFT", "Return to draft"], ["COMPLETED", "Mark completed"], ["CANCELLED", "Cancel examination"]],
+};
+
+async function load<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Unable to load examination information.");
+  return response.json();
 }
 
 export default function AdminExaminationResults() {
   const [exams, setExams] = useState<Examination[]>([]);
-  const [examId, setExamId] = useState("");
+  const [students, setStudents] = useState<Student[]>([]);
   const [results, setResults] = useState<Result[]>([]);
-  const [title, setTitle] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
-  const [venue, setVenue] = useState("");
-  const [capacity, setCapacity] = useState("100");
-  const [maxMarks, setMaxMarks] = useState("100");
+  const [examId, setExamId] = useState("");
+  const [form, setForm] = useState(emptyExam);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [studentEmail, setStudentEmail] = useState("");
   const [marks, setMarks] = useState("");
   const [grade, setGrade] = useState("");
   const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const exam = exams.find((item) => item.id === examId);
 
-  async function loadExams() {
-    const response = await fetch("/api/admin/examinations", { cache: "no-store" });
-    if (!response.ok) throw new Error();
-    const loaded = (await response.json()) as Examination[];
+  const loadExams = useCallback(async () => {
+    const loaded = await load<Examination[]>("/api/admin/examinations");
     setExams(loaded);
-    if (!examId && loaded.length) setExamId(loaded[0].id);
+    setExamId((current) => current || loaded[0]?.id || "");
+  }, []);
+
+  useEffect(() => {
+    Promise.all([loadExams(), load<Student[]>("/api/admin/students?status=ACTIVE").then(setStudents)])
+      .catch((error) => setMessage(messageOf(error)))
+      .finally(() => setLoading(false));
+  }, [loadExams]);
+
+  useEffect(() => {
+    let current = true;
+    setResults([]);
+    if (examId) load<Result[]>(`/api/admin/examinations/${examId}/results`)
+      .then((loaded) => { if (current) setResults(loaded); })
+      .catch((error) => { if (current) setMessage(messageOf(error)); });
+    return () => { current = false; };
+  }, [examId]);
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true); setMessage("");
+    try { setMessage(await action()); } catch (error) { setMessage(messageOf(error)); } finally { setBusy(false); }
   }
 
-  async function loadResults(id: string) {
-    if (!id) { setResults([]); return; }
-    const response = await fetch(`/api/admin/examinations/${id}/results`, { cache: "no-store" });
-    if (!response.ok) throw new Error();
-    setResults(await response.json());
-  }
-
-  useEffect(() => { void loadExams().catch(() => setMessage("Unable to load examinations.")); }, []);
-  useEffect(() => { void loadResults(examId).catch(() => setMessage("Unable to load examination results.")); }, [examId]);
-
-  async function createExam(event: React.FormEvent<HTMLFormElement>) {
+  function saveExam(event: FormEvent) {
     event.preventDefault();
-    setSaving(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/admin/examinations", {
-        method: "POST", headers: await csrfHeaders(),
-        body: JSON.stringify({ title, startsAt: new Date(startsAt).toISOString(), endsAt: new Date(endsAt).toISOString(), venue, capacity: Number(capacity), maxMarks: Number(maxMarks) }),
+    void run(async () => {
+      const saved = await send<Examination>(editingId ? `/api/admin/examinations/${editingId}` : "/api/admin/examinations", editingId ? "PUT" : "POST", {
+        ...form,
+        description: exams.find((item) => item.id === editingId)?.description ?? null,
+        startsAt: new Date(form.startsAt).toISOString(),
+        endsAt: new Date(form.endsAt).toISOString(),
+        capacity: Number(form.capacity),
+        maxMarks: Number(form.maxMarks),
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Unable to create examination.");
-      setTitle(""); setMessage("Examination created."); await loadExams(); setExamId(result.id);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to create examination.");
-    } finally { setSaving(false); }
+      setForm(emptyExam); setEditingId(null);
+      await loadExams(); setExamId(saved.id);
+      return editingId ? "Examination updated." : "Examination created as a draft.";
+    });
   }
 
-  async function saveResult(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!examId) return;
-    setSaving(true); setMessage("");
-    try {
-      const response = await fetch(`/api/admin/examinations/${examId}/results`, {
-        method: "POST", headers: await csrfHeaders(),
-        body: JSON.stringify({ studentEmail, marksObtained: Number(marks), grade, publish: true }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Unable to save result.");
-      setMessage("Result saved and published."); setStudentEmail(""); setMarks(""); setGrade(""); await loadResults(examId);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to save result.");
-    } finally { setSaving(false); }
+  function edit(item: Examination) {
+    setEditingId(item.id);
+    setForm({ title: item.title, venue: item.venue, startsAt: toLocalInput(item.startsAt), endsAt: toLocalInput(item.endsAt), capacity: String(item.capacity), maxMarks: String(item.maxMarks) });
   }
 
-  async function unpublish(result: Result) {
-    setSaving(true); setMessage("");
-    try {
-      const response = await fetch(`/api/admin/examinations/${examId}/results`, {
-        method: "POST", headers: await csrfHeaders(),
-        body: JSON.stringify({ studentEmail: result.studentEmail, marksObtained: result.marksObtained, grade: result.grade, publish: false }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || "Unable to unpublish result.");
-      setMessage("Result unpublished."); await loadResults(examId);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to unpublish result.");
-    } finally { setSaving(false); }
+  function changeStatus(status: string, label: string) {
+    if (!exam || (status === "CANCELLED" && !window.confirm(`${label} “${exam.title}”? This cannot be undone.`))) return;
+    void run(async () => {
+      await send(`/api/admin/examinations/${exam.id}/status`, "PUT", { status });
+      await loadExams();
+      return "Examination status updated.";
+    });
   }
+
+  function saveResult(email: string, value: number, valueGrade: string | null, publish: boolean) {
+    void run(async () => {
+      await send(`/api/admin/examinations/${examId}/results`, "POST", { studentEmail: email, marksObtained: value, grade: valueGrade, publish });
+      setResults(await load<Result[]>(`/api/admin/examinations/${examId}/results`));
+      setStudentEmail(""); setMarks(""); setGrade("");
+      return publish ? "Result published." : "Result saved as a draft.";
+    });
+  }
+
+  const field = (name: keyof typeof emptyExam, label: string, type = "text") => <label className="text-xs text-gray-600">{label}
+    <input required type={type} min={type === "number" ? 1 : undefined} maxLength={name === "title" ? 200 : 255} value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+  </label>;
 
   return <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
     <h2 className="text-lg font-semibold text-navy-900">Term examinations</h2>
-    <form onSubmit={createExam} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Examination title" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} aria-label="Starts at" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} aria-label="Ends at" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required maxLength={255} value={venue} onChange={(event) => setVenue(event.target.value)} placeholder="Venue" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required type="number" min={1} value={capacity} onChange={(event) => setCapacity(event.target.value)} aria-label="Capacity" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required type="number" min={1} value={maxMarks} onChange={(event) => setMaxMarks(event.target.value)} aria-label="Maximum marks" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <button disabled={saving} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Create examination</button>
-    </form>
-    <div className="mt-6 border-t border-gray-100 pt-5">
-      <label htmlFor="exam-select" className="mb-2 block text-sm font-medium text-gray-700">Manage results</label>
-      <select id="exam-select" value={examId} onChange={(event) => setExamId(event.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm sm:max-w-md">
-        {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.title} · max {exam.maxMarks}</option>)}
-      </select>
-      {examId && <form onSubmit={saveResult} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <input required type="email" value={studentEmail} onChange={(event) => setStudentEmail(event.target.value)} placeholder="Student account email" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-        <input required type="number" min={0} max={exams.find((exam) => exam.id === examId)?.maxMarks} step="0.01" value={marks} onChange={(event) => setMarks(event.target.value)} placeholder="Marks" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-        <input maxLength={20} value={grade} onChange={(event) => setGrade(event.target.value)} placeholder="Grade" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-        <button disabled={saving} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Save and publish</button>
-      </form>}
-      {message && <p role="status" className="mt-3 text-sm text-gray-600">{message}</p>}
-      <div className="mt-4 divide-y divide-gray-100">
-        {results.map((result) => <div key={result.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-          <span>{result.studentEmail} — {result.marksObtained}/{result.maxMarks} · {result.grade ?? "—"} <span className="text-xs text-gray-500">{result.status}</span></span>
-          {result.status === "PUBLISHED" && <button type="button" disabled={saving} onClick={() => void unpublish(result)} className="rounded border border-gray-300 px-3 py-1.5 text-xs text-navy-800">Unpublish</button>}
-        </div>)}
-        {examId && results.length === 0 && <p className="py-3 text-sm text-gray-500">No results have been entered for this examination.</p>}
+    <form onSubmit={saveExam} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {field("title", "Title")}
+      {field("startsAt", "Starts", "datetime-local")}
+      {field("endsAt", "Ends", "datetime-local")}
+      {field("venue", "Venue")}
+      {field("capacity", "Capacity", "number")}
+      {field("maxMarks", "Maximum marks", "number")}
+      <div className="flex gap-2">
+        <button disabled={busy} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{editingId ? "Update examination" : "Create examination"}</button>
+        {editingId && <button type="button" className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50" onClick={() => { setEditingId(null); setForm(emptyExam); }}>Cancel</button>}
       </div>
+    </form>
+    {message && <p role="status" className="mt-3 text-sm text-gray-700">{message}</p>}
+    <div className="mt-6 border-t border-gray-100 pt-5">
+      {loading ? <p className="text-sm text-gray-500">Loading examinations…</p> : exams.length === 0 ? <p className="text-sm text-gray-500">No examinations yet.</p> : <>
+        <label htmlFor="exam-select" className="mb-2 block text-sm font-medium text-gray-700">Manage an examination</label>
+        <select id="exam-select" value={examId} onChange={(event) => setExamId(event.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm sm:max-w-md">
+          {exams.map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}
+        </select>
+        {exam && <div className="mt-3 flex flex-wrap gap-2">
+          {transitions[exam.status] && <button type="button" disabled={busy} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50" onClick={() => edit(exam)}>Edit</button>}
+          {transitions[exam.status]?.map(([status, label]) => <button key={status} type="button" disabled={busy} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50" onClick={() => changeStatus(status, label)}>{label}</button>)}
+        </div>}
+        {exam && exam.status !== "CANCELLED" && <form onSubmit={(event) => { event.preventDefault(); saveResult(studentEmail, Number(marks), grade, true); }} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <select required aria-label="Student" value={studentEmail} onChange={(event) => setStudentEmail(event.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm">
+            <option value="">Select a student</option>
+            {students.map((student) => <option key={student.id} value={student.email}>{student.firstName} {student.lastName} ({student.email})</option>)}
+          </select>
+          <input required type="number" min={0} max={exam.maxMarks} step="0.01" aria-label="Marks" placeholder={`Marks (max ${exam.maxMarks})`} value={marks} onChange={(event) => setMarks(event.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+          <input maxLength={20} aria-label="Grade" placeholder="Grade" value={grade} onChange={(event) => setGrade(event.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+          <button disabled={busy} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Save and publish</button>
+        </form>}
+        <div className="mt-4 divide-y divide-gray-100">
+          {results.map((result) => <div key={result.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+            <span className="break-all">{result.studentEmail} — {result.marksObtained}/{result.maxMarks} · {result.grade ?? "—"} <span className="text-xs text-gray-500">{result.status}</span></span>
+            {result.status === "PUBLISHED" && <button type="button" disabled={busy} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50" onClick={() => saveResult(result.studentEmail, result.marksObtained, result.grade, false)}>Unpublish</button>}
+          </div>)}
+          {results.length === 0 && <p className="py-3 text-sm text-gray-500">No results have been entered for this examination.</p>}
+        </div>
+      </>}
     </div>
   </section>;
 }

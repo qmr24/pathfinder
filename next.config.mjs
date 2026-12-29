@@ -16,8 +16,8 @@ const nextConfig = {
         ],
       },
       {
-        // The activation token is in the URL; never send it as a referrer.
-        source: "/activate",
+        // These URLs carry a one-time token; never send it as a referrer.
+        source: "/(activate|reset-password)",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
     ];

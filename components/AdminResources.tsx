@@ -103,7 +103,7 @@ export default function AdminResources() {
       </select>
       <textarea maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Description" className="rounded border border-gray-300 px-3 py-2 text-sm" />
       <button disabled={busy} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{editingId ? "Update resource" : "Save draft"}</button>
-      {editingId && <button type="button" onClick={() => setEditingId(null)} className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700">Cancel edit</button>}
+      {editingId && <button type="button" onClick={() => { setEditingId(null); setTitle(""); setDescription(""); setFileName(""); setFilePath(""); setFileSize(""); }} className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700">Cancel edit</button>}
     </form>
     {message && <p role="status" className="mt-3 text-sm text-gray-600">{message}</p>}
     <div className="mt-5 divide-y divide-gray-100">
