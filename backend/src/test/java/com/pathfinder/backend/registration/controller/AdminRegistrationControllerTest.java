@@ -67,6 +67,9 @@ class AdminRegistrationControllerTest {
         when(profile.getPhoneNumber()).thenReturn("0771234567");
         when(profile.getDateOfBirth()).thenReturn(LocalDate.of(2005, 5, 10));
         when(profile.getAddress()).thenReturn("Colombo");
+        when(profile.getNic()).thenReturn("200512345V");
+        when(profile.getSchool()).thenReturn("Example College");
+        when(profile.getAlExamYear()).thenReturn((short) 2026);
         when(profile.getCreatedAt())
                 .thenReturn(OffsetDateTime.parse("2026-12-18T10:00:00+05:30"));
 
@@ -82,7 +85,10 @@ class AdminRegistrationControllerTest {
                 .andExpect(jsonPath("$[0].firstName").value("Alex"))
                 .andExpect(jsonPath("$[0].lastName").value("Perera"))
                 .andExpect(jsonPath("$[0].phoneNumber").value("0771234567"))
-                .andExpect(jsonPath("$[0].address").value("Colombo"));
+                .andExpect(jsonPath("$[0].address").value("Colombo"))
+                .andExpect(jsonPath("$[0].nic").value("200512345V"))
+                .andExpect(jsonPath("$[0].school").value("Example College"))
+                .andExpect(jsonPath("$[0].alExamYear").value(2026));
 
         verify(studentProfileRepository)
                 .findAllByUser_AccountStatusOrderByCreatedAtAsc("PENDING");

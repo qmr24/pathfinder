@@ -2,6 +2,7 @@ package com.pathfinder.backend.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,24 +15,33 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthenticationFailure(
+            AuthenticationException exception) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(
             ResourceNotFoundException exception) {
-
         return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(NicAlreadyRegisteredException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateNic(
+            NicAlreadyRegisteredException exception) {
+        return buildResponse(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(InvalidRegistrationStateException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidState(
             InvalidRegistrationStateException exception) {
-
         return buildResponse(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleAccessDenied(
             AccessDeniedException exception) {
-
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 "You do not have permission to perform this action."
@@ -41,7 +51,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(
             IllegalArgumentException exception) {
-
         return buildResponse(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 

@@ -1,9 +1,12 @@
-
 package com.pathfinder.backend.registration.dto;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -29,7 +32,23 @@ public record StudentRegistrationRequest(
         @Past(message = "Date of birth must be in the past")
         LocalDate dateOfBirth,
 
-        String address
+        String address,
+
+        @NotBlank(message = "NIC is required")
+        @Pattern(
+                regexp = "(?i)^([0-9]{9}[VX]|[0-9]{12})$",
+                message = "Enter a valid Sri Lankan NIC number"
+        )
+        String nic,
+
+        @NotBlank(message = "School is required")
+        @Size(max = 200, message = "School name cannot exceed 200 characters")
+        String school,
+
+        @NotNull(message = "A/L examination year is required")
+        @Min(value = 2000, message = "Invalid A/L examination year")
+        @Max(value = 2100, message = "Invalid A/L examination year")
+        Integer alExamYear
 
 ) {
 }

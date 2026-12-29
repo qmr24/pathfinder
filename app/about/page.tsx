@@ -9,12 +9,12 @@ export default function AboutPage() {
       <div className="prose prose-gray max-w-none text-gray-600 leading-relaxed space-y-5">
         <p>
           We publish monthly assessment results and term examination marks so students can track
-          their progress without any login or registration. Enter your NIC number and your results
-          appear instantly.
+          their progress. Students must sign in to view only the results linked to their own account.
         </p>
         <p>
-          Our resource library is open to everyone — no account needed. Download notes, past papers,
-          model papers, and revision materials across Accounting, Economics, ICT, and Business Studies.
+          Signed-in students can browse notes, past papers, model papers, and revision materials
+          across Accounting, Economics, ICT, and Business Studies. Files are hosted externally, so
+          access depends on each provider’s sharing permissions.
         </p>
         <p>
           Pathfinder is built and maintained to support A/L students preparing for the Sri Lankan
