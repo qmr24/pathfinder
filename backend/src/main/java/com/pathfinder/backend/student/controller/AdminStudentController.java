@@ -1,5 +1,14 @@
 package com.pathfinder.backend.student.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.pathfinder.backend.student.entity.StudentProfile;
 import com.pathfinder.backend.student.service.AdminStudentService;
 import jakarta.validation.constraints.Size;
@@ -37,6 +46,35 @@ public class AdminStudentController {
             @PathVariable UUID profileId) {
         return StudentResponse.from(service.getStudent(authentication.getName(), profileId));
     }
+
+    @PutMapping("/{profileId}")
+    public StudentResponse update(Authentication authentication, @PathVariable UUID profileId,
+            @Valid @RequestBody ProfileRequest request) {
+        return StudentResponse.from(service.updateProfile(authentication.getName(), profileId,
+                request.firstName(), request.lastName(), request.phoneNumber(),
+                request.dateOfBirth(), request.address(), request.nic(), request.school(),
+                request.alExamYear()));
+    }
+
+    @PutMapping("/{profileId}/status")
+    public StudentResponse setStatus(Authentication authentication, @PathVariable UUID profileId,
+            @Valid @RequestBody StatusRequest request) {
+        return StudentResponse.from(service.setSuspended(
+                authentication.getName(), profileId, request.suspended()));
+    }
+
+    public record ProfileRequest(
+            @NotBlank @Size(max = 100) String firstName,
+            @NotBlank @Size(max = 100) String lastName,
+            @Size(max = 30) String phoneNumber,
+            @Past LocalDate dateOfBirth,
+            @Size(max = 1000) String address,
+            @Pattern(regexp = "^$|^([0-9]{9}[VvXx]|[0-9]{12})$", message = "Enter a valid NIC number.")
+            String nic,
+            @Size(max = 200) String school,
+            @Min(2000) @Max(2100) Short alExamYear) {}
+
+    public record StatusRequest(@NotNull Boolean suspended) {}
 
     public record StudentResponse(UUID id, String email, String firstName,
             String lastName, String phoneNumber, LocalDate dateOfBirth,

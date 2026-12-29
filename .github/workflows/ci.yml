@@ -40,4 +40,4 @@ jobs:
           # Throwaway container above. Never point this at a shared database.
           PATHFINDER_IT_DB_URL: jdbc:postgresql://localhost:5432/pathfinder_it
           PATHFINDER_IT_DB_PASSWORD: ci-only-password
-        run: chmod +x mvnw && ./mvnw -B -ntp test
+        run: chmod +x mvnw && ./mvnw -B -ntp test -Dtest='*Test,*Tests,*IT' -Dsurefire.failIfNoSpecifiedTests=false

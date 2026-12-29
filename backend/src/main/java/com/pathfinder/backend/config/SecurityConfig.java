@@ -1,5 +1,9 @@
 package com.pathfinder.backend.config;
 
+import com.pathfinder.backend.security.ActiveAccountFilter;
+import com.pathfinder.backend.security.SessionAccountValidator;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -32,8 +36,12 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             DatabaseUserDetailsService userDetailsService,
-            SecurityContextRepository securityContextRepository)
+            SecurityContextRepository securityContextRepository,
+            ObjectProvider<SessionAccountValidator> sessionAccountValidator)
             throws Exception {
+
+        sessionAccountValidator.ifAvailable(validator -> http.addFilterBefore(
+                new ActiveAccountFilter(validator), AuthorizationFilter.class));
 
         http
             .userDetailsService(userDetailsService)
@@ -56,7 +64,9 @@ public class SecurityConfig {
                     HttpMethod.POST,
                     "/api/auth/login",
                     "/api/registrations",
-                    "/api/activation"
+                    "/api/activation",
+                    "/api/password-reset/request",
+                    "/api/password-reset/confirm"
                 ).permitAll()
                 .requestMatchers("/actuator/health/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

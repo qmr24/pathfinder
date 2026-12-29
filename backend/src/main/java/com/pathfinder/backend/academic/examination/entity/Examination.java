@@ -74,7 +74,28 @@ public class Examination {
         this.updatedAt = this.createdAt;
     }
 
+    public void update(String title, String description, OffsetDateTime startsAt,
+            OffsetDateTime endsAt, String venue, Integer capacity, Integer maxMarks) {
+        this.title = title;
+        this.description = description;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.venue = venue;
+        this.capacity = capacity;
+        this.maxMarks = maxMarks;
+        this.updatedAt = OffsetDateTime.now();
+    }
+
+    public void changeStatus(String status) {
+        this.status = status;
+        this.updatedAt = OffsetDateTime.now();
+    }
+
     public UUID getId() { return id; }
+    public String getDescription() { return description; }
+    public OffsetDateTime getEndsAt() { return endsAt; }
+    public String getVenue() { return venue; }
+    public Integer getCapacity() { return capacity; }
     public String getTitle() { return title; }
     public Integer getMaxMarks() { return maxMarks; }
     public String getStatus() { return status; }

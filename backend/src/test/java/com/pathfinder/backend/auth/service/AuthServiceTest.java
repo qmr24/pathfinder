@@ -18,7 +18,8 @@ import static org.mockito.Mockito.*;
 class AuthServiceTest {
     private final AuthenticationManager authenticationManager = mock(AuthenticationManager.class);
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final AuthService service = new AuthService(authenticationManager, userRepository);
+    private final AuthService service = new AuthService(
+            authenticationManager, userRepository, new com.pathfinder.backend.security.AttemptLimiter());
 
     @Test
     void successfulLoginNormalizesEmailAndReturnsOnlySafeUserFields() {

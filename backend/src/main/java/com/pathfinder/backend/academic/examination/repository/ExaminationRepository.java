@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ExaminationRepository extends JpaRepository<Examination, UUID> {
     List<Examination> findAllByOrderByStartsAtDesc();
+    List<Examination> findAllByStatusAndEndsAtAfterOrderByStartsAtAsc(
+            String status, java.time.OffsetDateTime after);
 }

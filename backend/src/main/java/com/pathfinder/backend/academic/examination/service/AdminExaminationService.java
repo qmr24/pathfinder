@@ -1,5 +1,10 @@
 package com.pathfinder.backend.academic.examination.service;
 
+import com.pathfinder.backend.academic.examination.repository.ExaminationResultRepository;
+import com.pathfinder.backend.exception.ResourceNotFoundException;
+import java.math.BigDecimal;
+import java.util.Set;
+import java.util.UUID;
 import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.repository.ExaminationRepository;
 import com.pathfinder.backend.user.entity.User;
@@ -15,9 +20,12 @@ import java.util.List;
 public class AdminExaminationService {
     private final ExaminationRepository examinationRepository;
     private final UserRepository userRepository;
+    private final ExaminationResultRepository resultRepository;
 
     public AdminExaminationService(ExaminationRepository examinationRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            ExaminationResultRepository resultRepository) {
+        this.resultRepository = resultRepository;
         this.examinationRepository = examinationRepository;
         this.userRepository = userRepository;
     }
@@ -38,6 +46,58 @@ public class AdminExaminationService {
         }
         return examinationRepository.save(new Examination(title.trim(), description,
                 startsAt, endsAt, venue.trim(), capacity, maxMarks, admin));
+    }
+
+    @Transactional
+    public Examination update(String email, UUID id, String title, String description,
+            OffsetDateTime startsAt, OffsetDateTime endsAt, String venue,
+            Integer capacity, Integer maxMarks) {
+        requireAdmin(email);
+        Examination exam = require(id);
+        if ("CANCELLED".equals(exam.getStatus()) || "COMPLETED".equals(exam.getStatus())) {
+            throw new IllegalArgumentException("Cancelled or completed examinations cannot be edited.");
+        }
+        if (!endsAt.isAfter(startsAt)) {
+            throw new IllegalArgumentException("End time must be after start time.");
+        }
+        BigDecimal newMaximum = BigDecimal.valueOf(maxMarks);
+        if (resultRepository.findAllByExaminationId(id).stream()
+                .anyMatch(result -> result.getMarksObtained().compareTo(newMaximum) > 0)) {
+            throw new IllegalArgumentException("Maximum marks cannot be lower than an entered result.");
+        }
+        exam.update(title.trim(), description, startsAt, endsAt, venue.trim(), capacity, maxMarks);
+        return exam;
+    }
+
+    @Transactional
+    public Examination changeStatus(String email, UUID id, String status) {
+        requireAdmin(email);
+        Examination exam = require(id);
+        Set<String> allowed = switch (exam.getStatus()) {
+            case "DRAFT" -> Set.of("PUBLISHED", "CANCELLED");
+            case "PUBLISHED" -> Set.of("DRAFT", "CANCELLED", "COMPLETED");
+            default -> Set.of();
+        };
+        if (status == null || !allowed.contains(status)) {
+            throw new IllegalArgumentException("That status change is not allowed.");
+        }
+        if ("CANCELLED".equals(status) && resultRepository.findAllByExaminationId(id).stream()
+                .anyMatch(result -> "PUBLISHED".equals(result.getStatus()))) {
+            throw new IllegalArgumentException("Unpublish the results before cancelling this examination.");
+        }
+        exam.changeStatus(status);
+        return exam;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Examination> upcoming() {
+        return examinationRepository.findAllByStatusAndEndsAtAfterOrderByStartsAtAsc(
+                "PUBLISHED", OffsetDateTime.now());
+    }
+
+    private Examination require(UUID id) {
+        return examinationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Examination not found."));
     }
 
     private User requireAdmin(String email) {

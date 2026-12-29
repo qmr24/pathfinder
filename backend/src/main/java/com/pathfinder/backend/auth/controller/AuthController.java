@@ -3,6 +3,7 @@ package com.pathfinder.backend.auth.controller;
 import com.pathfinder.backend.auth.dto.AuthUserResponse;
 import com.pathfinder.backend.auth.dto.LoginRequest;
 import com.pathfinder.backend.auth.service.AuthService;
+import com.pathfinder.backend.security.SessionAccountValidator;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -79,6 +80,9 @@ public class AuthController {
                 httpRequest,
                 httpResponse
         );
+
+        httpRequest.getSession().setAttribute(
+                SessionAccountValidator.AUTHENTICATED_AT, java.time.Instant.now());
 
         return ResponseEntity.ok(result.user());
     }

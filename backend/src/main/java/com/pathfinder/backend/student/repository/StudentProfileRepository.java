@@ -49,4 +49,6 @@ public interface StudentProfileRepository
 
     @EntityGraph(attributePaths = "user")
     Optional<StudentProfile> findByIdAndUser_Role(UUID id, String role);
+
+    boolean existsByNicIgnoreCaseAndIdNot(String nic, UUID id);
 }

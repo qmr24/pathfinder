@@ -1,5 +1,7 @@
 package com.pathfinder.backend.academic.examination.controller;
 
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.service.AdminExaminationService;
 import jakarta.validation.Valid;
@@ -42,6 +44,28 @@ public class AdminExaminationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ExaminationResponse.from(exam));
     }
 
+    @PutMapping("/api/admin/examinations/{examinationId}")
+    public ExaminationResponse update(Authentication authentication,
+            @PathVariable UUID examinationId, @Valid @RequestBody ExaminationRequest request) {
+        return ExaminationResponse.from(service.update(authentication.getName(), examinationId,
+                request.title(), request.description(), request.startsAt(), request.endsAt(),
+                request.venue(), request.capacity(), request.maxMarks()));
+    }
+
+    @PutMapping("/api/admin/examinations/{examinationId}/status")
+    public ExaminationResponse changeStatus(Authentication authentication,
+            @PathVariable UUID examinationId, @RequestBody StatusRequest request) {
+        return ExaminationResponse.from(service.changeStatus(
+                authentication.getName(), examinationId, request.status()));
+    }
+
+    @GetMapping("/api/student/examinations")
+    public List<ExaminationResponse> upcoming() {
+        return service.upcoming().stream().map(ExaminationResponse::from).toList();
+    }
+
+    public record StatusRequest(String status) {}
+
     public record ExaminationRequest(
             @NotBlank @Size(max = 200) String title,
             @Size(max = 5000) String description,
@@ -51,11 +75,13 @@ public class AdminExaminationController {
             @NotNull @Positive Integer capacity,
             @NotNull @Positive Integer maxMarks) {}
 
-    public record ExaminationResponse(UUID id, String title, OffsetDateTime startsAt,
+    public record ExaminationResponse(UUID id, String title, String description,
+            OffsetDateTime startsAt, OffsetDateTime endsAt, String venue, Integer capacity,
             Integer maxMarks, String status) {
         static ExaminationResponse from(Examination exam) {
-            return new ExaminationResponse(exam.getId(), exam.getTitle(),
-                    exam.getStartsAt(), exam.getMaxMarks(), exam.getStatus());
+            return new ExaminationResponse(exam.getId(), exam.getTitle(), exam.getDescription(),
+                    exam.getStartsAt(), exam.getEndsAt(), exam.getVenue(), exam.getCapacity(),
+                    exam.getMaxMarks(), exam.getStatus());
         }
     }
 }

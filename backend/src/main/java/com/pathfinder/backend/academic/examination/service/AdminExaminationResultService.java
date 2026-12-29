@@ -46,6 +46,9 @@ public class AdminExaminationResultService {
             String studentEmail, BigDecimal marks, String grade, boolean published) {
         User admin = requireAdmin(adminEmail);
         Examination exam = requireExamination(examinationId);
+        if ("CANCELLED".equals(exam.getStatus())) {
+            throw new IllegalArgumentException("This examination was cancelled.");
+        }
         if (marks == null || marks.compareTo(BigDecimal.ZERO) < 0
                 || marks.compareTo(BigDecimal.valueOf(exam.getMaxMarks())) > 0) {
             throw new IllegalArgumentException("Marks must be between 0 and the examination maximum.");
