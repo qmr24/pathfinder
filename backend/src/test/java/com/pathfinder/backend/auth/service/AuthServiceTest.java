@@ -33,7 +33,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any())).thenReturn(authenticated);
         when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(user));
 
-        AuthService.LoginResult result = service.login(" Student@Example.com ", "submitted-password");
+        AuthService.LoginResult result = service.login(" Student@Example.com ", "submitted-password", null);
 
         assertEquals(id, result.user().id());
         assertEquals("student@example.com", result.user().email());
@@ -48,9 +48,23 @@ class AuthServiceTest {
                 .thenThrow(new BadCredentialsException("internal authentication detail"));
 
         BadCredentialsException exception = assertThrows(BadCredentialsException.class,
-                () -> service.login("student@example.com", "wrong-password"));
+                () -> service.login("student@example.com", "wrong-password", null));
 
         assertEquals("internal authentication detail", exception.getMessage());
         verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void lockingOneAddressDoesNotLockTheAccountForOthers() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new BadCredentialsException("no"));
+        for (int i = 0; i < 5; i++) {
+            assertThrows(BadCredentialsException.class,
+                    () -> service.login("student@example.com", "wrong", "203.0.113.1"));
+        }
+        assertThrows(com.pathfinder.backend.exception.TooManyAttemptsException.class,
+                () -> service.login("student@example.com", "wrong", "203.0.113.1"));
+        assertThrows(BadCredentialsException.class,
+                () -> service.login("student@example.com", "wrong", "203.0.113.2"));
     }
 }

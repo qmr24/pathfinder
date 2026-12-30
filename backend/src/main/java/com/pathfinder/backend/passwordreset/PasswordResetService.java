@@ -80,6 +80,7 @@ public class PasswordResetService {
         user.setPasswordHash(passwordEncoder.encode(password));
         token.setUsedAt(now);
         attemptLimiter.reset("login:" + user.getEmail());
+        attemptLimiter.resetPrefix("login:" + user.getEmail() + "|");
     }
 
     private boolean canReset(User user) {

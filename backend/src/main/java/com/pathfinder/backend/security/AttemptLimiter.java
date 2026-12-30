@@ -32,4 +32,8 @@ public class AttemptLimiter {
     public void reset(String key) {
         windows.remove(key);
     }
+
+    public void resetPrefix(String prefix) {
+        windows.keySet().removeIf(key -> key.startsWith(prefix));
+    }
 }

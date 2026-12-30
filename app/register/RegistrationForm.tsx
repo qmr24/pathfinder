@@ -192,7 +192,7 @@ export default function RegistrationForm() {
                   placeholder="Enter your email address"
                   className={inputClass}
                 />
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-600 mt-2">
                   Your application updates and account activation link will be sent here.
                 </p>
               </div>
@@ -211,7 +211,7 @@ export default function RegistrationForm() {
                   placeholder="Enter your NIC number"
                   className={inputClass}
                 />
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-600 mt-2">
                   Enter your 9-digit NIC with V/X or your 12-digit NIC.
                 </p>
               </div>
@@ -287,6 +287,7 @@ export default function RegistrationForm() {
                 <textarea
                   id="address"
                   rows={3}
+                  maxLength={500}
                   value={address}
                   onChange={(event) => setAddress(event.target.value)}
                   placeholder="Enter your address"
@@ -308,7 +309,7 @@ export default function RegistrationForm() {
                 {loading ? "Submitting application..." : "Submit Application"}
               </button>
 
-              <p className="text-xs text-gray-400 text-center">
+              <p className="text-xs text-gray-600 text-center">
                 * Required fields
               </p>
             </form>
@@ -336,7 +337,7 @@ export default function RegistrationForm() {
           )}
 
           <div className="border-t border-gray-100 mt-8 pt-6 text-center">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               Already have an account? Account activation is available through your administrator's approval email.
             </p>
           </div>

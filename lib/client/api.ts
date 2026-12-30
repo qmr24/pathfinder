@@ -16,6 +16,19 @@ export async function send<T = { message?: string }>(url: string, method: string
   return result as T;
 }
 
+export async function getJson<T>(url: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, { cache: "no-store" });
+  } catch {
+    throw new Error("Unable to reach PathFinder. Check your connection and try again.");
+  }
+  if (response.status === 401) throw new Error("Your session has ended. Please sign in again.");
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result === null) throw new Error(result?.message || "Unable to load this information.");
+  return result as T;
+}
+
 export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong. Please try again.";
 

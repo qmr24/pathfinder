@@ -56,7 +56,8 @@ public class AdminMonthlyMarksService {
                             profile.getLastName(), mark == null ? null : mark.getId(),
                             mark == null ? null : mark.getMarksObtained(),
                             mark == null ? null : mark.getGrade(),
-                            mark == null ? "MISSING" : mark.getStatus());
+                            mark == null ? "MISSING" : mark.getStatus(),
+                            mark == null ? null : mark.getRemarks());
                 })
                 .toList();
     }
@@ -105,13 +106,22 @@ public class AdminMonthlyMarksService {
         requireAdmin(adminEmail);
         MonthlyAssessment assessment = findAssessment(assessmentId);
         List<MonthlyMark> marks = monthlyMarkRepository.findAllByAssessmentId(assessmentId);
-        for (MonthlyMark mark : marks) {
-            if (published && !studentSubjectRepository
-                    .existsByStudentProfileIdAndSubjectIdAndActiveTrue(
-                            mark.getStudentProfile().getId(), assessment.getSubject().getId())) {
+        if (published) {
+            List<String> unenrolled = marks.stream()
+                    .filter(mark -> !studentSubjectRepository
+                            .existsByStudentProfileIdAndSubjectIdAndActiveTrue(
+                                    mark.getStudentProfile().getId(), assessment.getSubject().getId()))
+                    .map(mark -> mark.getStudentProfile().getFirstName() + " "
+                            + mark.getStudentProfile().getLastName())
+                    .toList();
+            if (!unenrolled.isEmpty()) {
                 throw new IllegalArgumentException(
-                        "All students must remain actively enrolled before results can be published.");
+                        "These students have marks but are no longer enrolled: "
+                                + String.join(", ", unenrolled)
+                                + ". Enrol them again before publishing.");
             }
+        }
+        for (MonthlyMark mark : marks) {
             if (published) mark.publish(); else mark.unpublish();
         }
         monthlyMarkRepository.saveAll(marks);
@@ -143,5 +153,6 @@ public class AdminMonthlyMarksService {
             UUID markId,
             BigDecimal marksObtained,
             String grade,
-            String status) {}
+            String status,
+            String remarks) {}
 }

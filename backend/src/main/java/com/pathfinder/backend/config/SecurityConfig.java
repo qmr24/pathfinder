@@ -1,5 +1,9 @@
 package com.pathfinder.backend.config;
 
+import jakarta.servlet.DispatcherType;
+import com.pathfinder.backend.security.PublicRequestLimitFilter;
+import com.pathfinder.backend.security.ClientAddress;
+import com.pathfinder.backend.security.AttemptLimiter;
 import com.pathfinder.backend.security.ActiveAccountFilter;
 import com.pathfinder.backend.security.SessionAccountValidator;
 import org.springframework.beans.factory.ObjectProvider;
@@ -37,11 +41,20 @@ public class SecurityConfig {
             HttpSecurity http,
             DatabaseUserDetailsService userDetailsService,
             SecurityContextRepository securityContextRepository,
-            ObjectProvider<SessionAccountValidator> sessionAccountValidator)
+            ObjectProvider<SessionAccountValidator> sessionAccountValidator,
+            ObjectProvider<AttemptLimiter> attemptLimiter,
+            ObjectProvider<ClientAddress> clientAddress)
             throws Exception {
 
         sessionAccountValidator.ifAvailable(validator -> http.addFilterBefore(
                 new ActiveAccountFilter(validator), AuthorizationFilter.class));
+
+        AttemptLimiter limiter = attemptLimiter.getIfAvailable();
+        ClientAddress address = clientAddress.getIfAvailable();
+        if (limiter != null && address != null) {
+            http.addFilterBefore(new PublicRequestLimitFilter(limiter, address),
+                    AuthorizationFilter.class);
+        }
 
         http
             .userDetailsService(userDetailsService)
@@ -59,6 +72,8 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+                // Lets error responses through instead of turning them into an empty 401.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                 .requestMatchers(
                     HttpMethod.POST,

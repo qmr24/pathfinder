@@ -1,5 +1,6 @@
 package com.pathfinder.backend.academic.examination.service;
 
+import java.util.Optional;
 import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.entity.ExaminationResult;
 import com.pathfinder.backend.academic.examination.repository.ExaminationRepository;
@@ -55,13 +56,17 @@ public class AdminExaminationResultService {
         }
         User student = userRepository.findByEmail(studentEmail.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new ResourceNotFoundException("Student account not found."));
-        if (!"STUDENT".equals(student.getRole()) || !"ACTIVE".equals(student.getAccountStatus())
+        if (!"STUDENT".equals(student.getRole())
                 || !studentProfileRepository.existsByUserId(student.getId())) {
             throw new IllegalArgumentException("An active student account is required.");
         }
-        ExaminationResult result = resultRepository
-                .findByExaminationIdAndStudentId(examinationId, student.getId())
-                .orElseGet(() -> new ExaminationResult(exam, student, admin,
+        Optional<ExaminationResult> existing = resultRepository
+                .findByExaminationIdAndStudentId(examinationId, student.getId());
+        // A suspended student's existing result can still be unpublished.
+        if (!"ACTIVE".equals(student.getAccountStatus()) && (published || existing.isEmpty())) {
+            throw new IllegalArgumentException("An active student account is required.");
+        }
+        ExaminationResult result = existing.orElseGet(() -> new ExaminationResult(exam, student, admin,
                         marks, normalize(grade)));
         if ("PUBLISHED".equals(result.getStatus()) && published) {
             throw new IllegalArgumentException("Unpublish this result before editing it.");

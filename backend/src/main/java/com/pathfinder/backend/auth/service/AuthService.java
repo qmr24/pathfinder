@@ -22,6 +22,9 @@ public class AuthService {
     private final UserRepository userRepository;
 
     private static final int MAX_LOGIN_ATTEMPTS = 5;
+    // Applied only when the visitor's address is known, so one visitor cannot lock out everyone.
+    private static final int MAX_ATTEMPTS_PER_ADDRESS = 50;
+    private static final int MAX_ATTEMPTS_PER_ACCOUNT = 100;
     private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
 
     private final AttemptLimiter attemptLimiter;
@@ -36,12 +39,20 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public LoginResult login(String email, String password) {
+    public LoginResult login(String email, String password, String clientAddress) {
 
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
 
-        String limiterKey = "login:" + normalizedEmail;
-        if (!attemptLimiter.tryAcquire(limiterKey, MAX_LOGIN_ATTEMPTS, LOGIN_WINDOW)) {
+        String accountKey = "login:" + normalizedEmail;
+        boolean allowed = clientAddress == null
+                ? attemptLimiter.tryAcquire(accountKey, MAX_LOGIN_ATTEMPTS, LOGIN_WINDOW)
+                : attemptLimiter.tryAcquire("login-address:" + clientAddress,
+                                MAX_ATTEMPTS_PER_ADDRESS, LOGIN_WINDOW)
+                        && attemptLimiter.tryAcquire(accountKey + "|" + clientAddress,
+                                MAX_LOGIN_ATTEMPTS, LOGIN_WINDOW)
+                        && attemptLimiter.tryAcquire(accountKey,
+                                MAX_ATTEMPTS_PER_ACCOUNT, LOGIN_WINDOW);
+        if (!allowed) {
             throw new TooManyAttemptsException(
                     "Too many sign-in attempts. Please wait 15 minutes and try again.");
         }
@@ -53,7 +64,8 @@ public class AuthService {
                 )
         );
 
-        attemptLimiter.reset(limiterKey);
+        attemptLimiter.reset(accountKey);
+        attemptLimiter.resetPrefix(accountKey + "|");
 
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new IllegalStateException(

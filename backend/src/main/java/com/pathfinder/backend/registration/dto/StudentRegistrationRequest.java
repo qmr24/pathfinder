@@ -32,6 +32,7 @@ public record StudentRegistrationRequest(
         @Past(message = "Date of birth must be in the past")
         LocalDate dateOfBirth,
 
+        @Size(max = 500, message = "Address cannot exceed 500 characters")
         String address,
 
         @NotBlank(message = "NIC is required")

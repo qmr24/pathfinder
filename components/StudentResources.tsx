@@ -51,7 +51,7 @@ export default function StudentResources() {
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {signedIn && <>
       <div className="mb-8 flex flex-wrap gap-2">
-        {categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} className={`rounded px-4 py-2 text-sm font-medium ${category === item ? "bg-navy-800 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>{item.replaceAll("_", " ")}</button>)}
+        {categories.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`rounded px-4 py-2 text-sm font-medium ${category === item ? "bg-navy-800 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>{item.replaceAll("_", " ")}</button>)}
       </div>
       {filtered.length === 0 ? <p className="py-10 text-center text-sm text-gray-500">No resources found for this category.</p> :
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

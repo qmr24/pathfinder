@@ -54,6 +54,7 @@ export async function POST(request: Request) {
     !lastName ||
     lastName.length > 100 ||
     phoneNumber.length > 30 ||
+    address.length > 500 ||
     !/^([0-9]{9}[VX]|[0-9]{12})$/.test(nic) ||
     !school ||
     school.length > 200 ||

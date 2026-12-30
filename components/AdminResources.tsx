@@ -1,121 +1,90 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
+import { send } from "@/lib/client/api";
+import { dangerButton, inputClass, labelClass, LoadState, Notice, primaryButton, secondaryButton, useAction, useLoad } from "@/components/ui";
 
 type Resource = { id: string; title: string; description: string | null; fileName: string; filePath: string; fileType: string; fileSize: number; category: string | null; published: boolean };
 
+const empty = { title: "", fileName: "", filePath: "", fileType: "application/pdf", fileSize: "", category: "notes", description: "" };
+
 export default function AdminResources() {
-  const [resources, setResources] = useState<Resource[]>([]);
-  const [title, setTitle] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [filePath, setFilePath] = useState("");
-  const [fileType, setFileType] = useState("application/pdf");
-  const [fileSize, setFileSize] = useState("");
-  const [category, setCategory] = useState("notes");
-  const [description, setDescription] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { data, error, loading, reload } = useLoad<Resource[]>("/api/admin/resources");
+  const { busy, feedback, run } = useAction();
+  const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  async function load() {
-    const response = await fetch("/api/admin/resources", { cache: "no-store" });
-    if (!response.ok) throw new Error();
-    setResources(await response.json());
-  }
+  const set = (name: keyof typeof empty) => (event: { target: { value: string } }) => setForm({ ...form, [name]: event.target.value });
+  function clear() { setEditingId(null); setForm(empty); }
 
-  useEffect(() => { void load().catch(() => setMessage("Unable to load resources.")); }, []);
-
-  async function create(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage("");
-    try {
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrf = await csrfResponse.json();
-      const response = await fetch(editingId ? `/api/admin/resources/${editingId}` : "/api/admin/resources", {
-        method: editingId ? "PUT" : "POST", headers: { "Content-Type": "application/json", [csrf.headerName]: csrf.token },
-        body: JSON.stringify({ title, description, fileName, filePath, fileType, fileSize: Number(fileSize), category, published: false }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Unable to save resource.");
-      setTitle(""); setDescription(""); setFileName(""); setFilePath(""); setFileSize("");
-      setMessage(editingId ? "Resource updated." : "Resource saved as a draft."); setEditingId(null); await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to save resource.");
-    } finally { setBusy(false); }
+  function save(event: FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      // Editing keeps the current publication state.
+      const published = data?.find((item) => item.id === editingId)?.published ?? false;
+      await send(editingId ? `/api/admin/resources/${editingId}` : "/api/admin/resources", editingId ? "PUT" : "POST",
+        { ...form, fileSize: Number(form.fileSize), published });
+      const text = editingId ? "Resource updated." : "Resource saved as a draft.";
+      clear();
+      reload();
+      return text;
+    });
   }
 
   function edit(resource: Resource) {
     setEditingId(resource.id);
-    setTitle(resource.title);
-    setDescription(resource.description ?? "");
-    setFileName(resource.fileName);
-    setFilePath(resource.filePath);
-    setFileType(resource.fileType);
-    setFileSize(String(resource.fileSize));
-    setCategory(resource.category ?? "other");
+    setForm({ title: resource.title, description: resource.description ?? "", fileName: resource.fileName, filePath: resource.filePath,
+      fileType: resource.fileType, fileSize: String(resource.fileSize), category: resource.category ?? "other" });
   }
 
-  async function publish(resource: Resource, published: boolean) {
-    setBusy(true); setMessage("");
-    try {
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrf = await csrfResponse.json();
-      const response = await fetch(`/api/admin/resources/${resource.id}/publication`, {
-        method: "PATCH", headers: { "Content-Type": "application/json", [csrf.headerName]: csrf.token },
-        body: JSON.stringify({ published }),
-      });
-      if (!response.ok) throw new Error("Unable to update resource publication.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to update resource publication.");
-    } finally { setBusy(false); }
+  function publish(resource: Resource) {
+    void run(async () => {
+      await send(`/api/admin/resources/${resource.id}/publication`, "PATCH", { published: !resource.published });
+      reload();
+      return resource.published ? "Resource unpublished." : "Resource published.";
+    });
   }
 
-  async function remove(resource: Resource) {
+  function remove(resource: Resource) {
     if (!window.confirm(`Remove “${resource.title}” from PathFinder? The externally hosted file will not be deleted.`)) return;
-    setBusy(true); setMessage("");
-    try {
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrf = await csrfResponse.json();
-      const response = await fetch(`/api/admin/resources/${resource.id}`, {
-        method: "DELETE", headers: { [csrf.headerName]: csrf.token },
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Unable to remove this resource.");
-      if (editingId === resource.id) { setEditingId(null); setTitle(""); setDescription(""); setFileName(""); setFilePath(""); setFileSize(""); }
-      setMessage("Resource removed from PathFinder.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to remove this resource.");
-    } finally { setBusy(false); }
+    void run(async () => {
+      await send(`/api/admin/resources/${resource.id}`, "DELETE");
+      if (editingId === resource.id) clear();
+      reload();
+      return "Resource removed from PathFinder.";
+    });
   }
 
-  return <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
+  return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
     <h2 className="text-lg font-semibold text-navy-900">Learning resources</h2>
-    <p className="mt-2 text-sm text-gray-600">Add a valid HTTPS link to a file hosted by an external provider. Students need access according to that provider’s sharing settings.</p>
-    <form onSubmit={create} className="mt-4 grid gap-3 sm:grid-cols-2">
-      <input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Resource title" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required maxLength={255} value={fileName} onChange={(event) => setFileName(event.target.value)} placeholder="File name" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required type="url" maxLength={500} value={filePath} onChange={(event) => setFilePath(event.target.value)} placeholder="https://… (external file link)" className="rounded border border-gray-300 px-3 py-2 text-sm sm:col-span-2" />
-      <input required value={fileType} onChange={(event) => setFileType(event.target.value)} placeholder="File type" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <input required type="number" min={1} value={fileSize} onChange={(event) => setFileSize(event.target.value)} placeholder="File size in bytes" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <select value={category} onChange={(event) => setCategory(event.target.value)} className="rounded border border-gray-300 px-3 py-2 text-sm">
+    <p className="mt-2 text-sm text-gray-600">Add an HTTPS link to a file hosted by an external provider. Students also need access under that provider’s sharing settings.</p>
+    <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2">
+      <label className={labelClass}>Title<input required maxLength={200} value={form.title} onChange={set("title")} className={inputClass} /></label>
+      <label className={labelClass}>File name<input required maxLength={255} value={form.fileName} onChange={set("fileName")} className={inputClass} /></label>
+      <label className={`${labelClass} sm:col-span-2`}>External file link<input required type="url" pattern="https://.*" title="Use an https:// link" maxLength={500} value={form.filePath} onChange={set("filePath")} className={inputClass} /></label>
+      <label className={labelClass}>File type<input required value={form.fileType} onChange={set("fileType")} className={inputClass} /></label>
+      <label className={labelClass}>File size in bytes<input required type="number" min={1} value={form.fileSize} onChange={set("fileSize")} className={inputClass} /></label>
+      <label className={labelClass}>Category<select value={form.category} onChange={set("category")} className={inputClass}>
         <option value="notes">Notes</option><option value="past_papers">Past papers</option><option value="model_papers">Model papers</option><option value="revision">Revision</option><option value="other">Other</option>
-      </select>
-      <textarea maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Description" className="rounded border border-gray-300 px-3 py-2 text-sm" />
-      <button disabled={busy} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{editingId ? "Update resource" : "Save draft"}</button>
-      {editingId && <button type="button" onClick={() => { setEditingId(null); setTitle(""); setDescription(""); setFileName(""); setFilePath(""); setFileSize(""); }} className="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700">Cancel edit</button>}
+      </select></label>
+      <label className={labelClass}>Description (optional)<textarea maxLength={10000} value={form.description} onChange={set("description")} className={inputClass} /></label>
+      <div className="flex gap-2">
+        <button disabled={busy} className={primaryButton}>{editingId ? "Update resource" : "Save draft"}</button>
+        {editingId && <button type="button" onClick={clear} className={secondaryButton}>Cancel edit</button>}
+      </div>
     </form>
-    {message && <p role="status" className="mt-3 text-sm text-gray-600">{message}</p>}
-    <div className="mt-5 divide-y divide-gray-100">
-      {resources.map((resource) => <div key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-        <span>{resource.title} · {resource.category ?? "Other"} · {resource.published ? "Published" : "Draft"}</span>
-        <div className="flex gap-2">
-          <button type="button" disabled={busy} onClick={() => edit(resource)} className="rounded border border-gray-300 px-3 py-1.5 text-xs text-navy-800">Edit</button>
-          <button type="button" disabled={busy} onClick={() => void publish(resource, !resource.published)} className="rounded border border-gray-300 px-3 py-1.5 text-xs text-navy-800">{resource.published ? "Unpublish" : "Publish"}</button>
-          <button type="button" disabled={busy} onClick={() => void remove(resource)} className="rounded border border-red-200 px-3 py-1.5 text-xs text-red-700">Remove</button>
-        </div>
-      </div>)}
-      {resources.length === 0 && <p className="py-3 text-sm text-gray-500">No resources have been added.</p>}
-    </div>
+    <Notice feedback={feedback} />
+    <LoadState loading={loading} error={error} onRetry={reload} what="resources" />
+    <ul className="mt-5 divide-y divide-gray-100">
+      {data?.map((resource) => <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+        <span className="min-w-0 break-words">{resource.title} · {(resource.category ?? "other").replaceAll("_", " ")} · {resource.published ? "Published" : "Draft"}</span>
+        <span className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} aria-label={`Edit ${resource.title}`} onClick={() => edit(resource)} className={secondaryButton}>Edit</button>
+          <button type="button" disabled={busy} aria-label={`${resource.published ? "Unpublish" : "Publish"} ${resource.title}`} onClick={() => publish(resource)} className={secondaryButton}>{resource.published ? "Unpublish" : "Publish"}</button>
+          <button type="button" disabled={busy} aria-label={`Remove ${resource.title}`} onClick={() => remove(resource)} className={dangerButton}>Remove</button>
+        </span>
+      </li>)}
+    </ul>
+    {data?.length === 0 && <p className="py-3 text-sm text-gray-600">No resources have been added.</p>}
   </section>;
 }

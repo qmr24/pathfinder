@@ -25,7 +25,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
       return;
     }
 
-    if (password.length < 12 || password.length > 72) {
+    if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
       setMessage("Your password must contain between 12 and 72 characters.");
       return;
     }
@@ -139,7 +139,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
                   placeholder="Enter your password"
                   className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
                 />
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-600 mt-2">
                   Use between 12 and 72 characters.
                 </p>
               </div>
@@ -194,10 +194,10 @@ export default function ActivationForm({ token }: ActivationFormProps) {
               </div>
 
               <Link
-                href="/"
+                href="/login"
                 className="inline-block bg-navy-900 hover:bg-navy-800 text-white font-semibold px-8 py-3 rounded-lg transition-colors"
               >
-                Return to Homepage
+                Sign in
               </Link>
             </div>
           )}
@@ -209,7 +209,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
           )}
 
           <div className="border-t border-gray-100 mt-8 pt-6 text-center">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               Your account activation link is valid for 24 hours.
             </p>
           </div>

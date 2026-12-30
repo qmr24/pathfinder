@@ -1,5 +1,6 @@
 package com.pathfinder.backend.email.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -19,12 +20,20 @@ public class ResendEmailService {
     private final String fromEmail;
 
     public ResendEmailService(
+            RestClient.Builder restClientBuilder, String apiKey, String fromEmail) {
+        this(restClientBuilder, apiKey, fromEmail, RESEND_API_URL);
+    }
+
+    /** The URL is configurable so tests can point at a local stand-in. */
+    @Autowired
+    public ResendEmailService(
             RestClient.Builder restClientBuilder,
             @Value("${resend.api-key}") String apiKey,
-            @Value("${resend.from-email}") String fromEmail) {
+            @Value("${resend.from-email}") String fromEmail,
+            @Value("${resend.api-url:" + RESEND_API_URL + "}") String apiUrl) {
 
         this.restClient = restClientBuilder
-                .baseUrl(RESEND_API_URL)
+                .baseUrl(apiUrl)
                 .build();
 
         this.apiKey = apiKey;

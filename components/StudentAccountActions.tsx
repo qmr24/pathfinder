@@ -18,7 +18,7 @@ const fields = [
   ["school", "School", "text", 200, false],
   ["alExamYear", "A/L examination year", "number", 4, false],
   ["dateOfBirth", "Date of birth", "date", 10, false],
-  ["address", "Address", "text", 1000, false],
+  ["address", "Address", "text", 500, false],
 ] as const;
 
 export default function StudentAccountActions({ student, onChange }: { student: ManagedStudent; onChange: (next: ManagedStudent) => void }) {

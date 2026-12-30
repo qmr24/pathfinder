@@ -22,6 +22,11 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -58,6 +63,7 @@ export default function Navbar() {
     if (loggingOut) return;
 
     setLoggingOut(true);
+    setLogoutError("");
 
     try {
       const csrfResponse = await fetch("/api/auth/csrf", {
@@ -96,7 +102,7 @@ export default function Navbar() {
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
-      alert(error instanceof Error ? error.message : "Unable to log out.");
+      setLogoutError("Unable to log out. Please try again.");
     } finally {
       setLoggingOut(false);
     }
@@ -119,7 +125,8 @@ export default function Navbar() {
         : null;
 
   return (
-    <nav className="bg-navy-900 text-white">
+    <nav aria-label="Main" className="bg-navy-900 text-white">
+      {logoutError && <p role="alert" className="bg-red-700 px-6 py-2 text-center text-sm">{logoutError}</p>}
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
         <Link
           href="/"
@@ -133,6 +140,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
+              aria-current={pathname === link.href ? "page" : undefined}
               className="text-sm text-navy-200 transition-colors hover:text-white"
             >
               {link.label}
@@ -166,7 +174,7 @@ export default function Navbar() {
         </div>
 
         <button
-          className="text-navy-200 hover:text-white md:hidden"
+          className="rounded p-2 text-navy-200 hover:text-white md:hidden"
           onClick={() => setOpen(!open)}
           aria-label="Toggle menu"
           aria-expanded={open}
@@ -202,6 +210,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
+              aria-current={pathname === link.href ? "page" : undefined}
               className="text-sm text-navy-200 hover:text-white"
               onClick={() => setOpen(false)}
             >

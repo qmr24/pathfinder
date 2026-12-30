@@ -11,9 +11,9 @@ export default async function StudentDashboardPage() {
   const user = await requireRole("STUDENT");
 
   return (
-    <main className="flex-1 bg-gray-50 px-6 py-12">
+    <div className="flex-1 bg-gray-50 px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-5xl">
-        <p className="text-sm font-medium text-gold-600">STUDENT PORTAL</p>
+        <p className="text-sm font-medium text-navy-700">STUDENT PORTAL</p>
         <h1 className="mt-2 font-display text-3xl text-navy-900">
           Student Dashboard
         </h1>
@@ -38,6 +38,6 @@ export default async function StudentDashboardPage() {
         <StudentEnrolments />
         <StudentAnnouncements />
       </div>
-    </main>
+    </div>
   );
 }

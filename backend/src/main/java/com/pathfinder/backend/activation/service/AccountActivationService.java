@@ -39,7 +39,7 @@ public class AccountActivationService {
         if (rawToken == null || rawToken.isBlank()
                 || rawPassword == null
                 || rawPassword.length() < 12
-                || rawPassword.length() > 72) {
+                || rawPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException(
                     "Invalid activation request.");
         }

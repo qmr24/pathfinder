@@ -48,7 +48,7 @@ class AuthControllerTest {
     @Test
     void successfulLoginCreatesSessionAndReturnsOnlySafeUserFields() throws Exception {
         AuthUserResponse admin = safeUser("admin@example.com", "ADMIN");
-        when(authService.login("admin@example.com", "password-value"))
+        when(authService.login("admin@example.com", "password-value", null))
                 .thenReturn(new AuthService.LoginResult(authentication(admin), admin));
 
         CsrfSession csrf = csrfSession();
@@ -67,7 +67,7 @@ class AuthControllerTest {
 
         assertSafeUserJson(login.getResponse().getContentAsString(), admin);
         assertNotNull(csrf.session().getAttribute("SPRING_SECURITY_CONTEXT"));
-        verify(authService).login("admin@example.com", "password-value");
+        verify(authService).login("admin@example.com", "password-value", null);
 
         when(authService.getCurrentUser("admin@example.com")).thenReturn(admin);
         MvcResult currentUser = mockMvc.perform(get("/api/auth/me").session(csrf.session()))
@@ -79,7 +79,7 @@ class AuthControllerTest {
 
     @Test
     void invalidCredentialsReturnGenericUnauthorizedResponse() throws Exception {
-        when(authService.login("student@example.com", "wrong-password"))
+        when(authService.login("student@example.com", "wrong-password", null))
                 .thenThrow(new BadCredentialsException("sensitive backend diagnostic"));
         CsrfSession csrf = csrfSession();
 
@@ -162,7 +162,7 @@ class AuthControllerTest {
 
     private CsrfSession loginAs(String email, String role) throws Exception {
         AuthUserResponse user = safeUser(email, role);
-        when(authService.login(eq(email), any()))
+        when(authService.login(eq(email), any(), any()))
                 .thenReturn(new AuthService.LoginResult(authentication(user), user));
         CsrfSession csrf = csrfSession();
         mockMvc.perform(post("/api/auth/login")

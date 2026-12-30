@@ -1,5 +1,12 @@
 package com.pathfinder.backend.exception;
 
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
@@ -14,6 +21,47 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateEmail(
+            EmailAlreadyRegisteredException exception) {
+        return buildResponse(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleConflictingData(
+            DataIntegrityViolationException exception) {
+        log.warn("Request conflicted with existing data: {}", exception.getClass().getSimpleName());
+        return buildResponse(HttpStatus.CONFLICT,
+                "This conflicts with a record that already exists.");
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Map<String, Object>> handleUnreadableRequest(Exception exception) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "The request could not be read.");
+    }
+
+    @ExceptionHandler(RestClientException.class)
+    public ResponseEntity<Map<String, Object>> handleExternalService(RestClientException exception) {
+        log.error("Call to an external service failed", exception);
+        return buildResponse(HttpStatus.BAD_GATEWAY,
+                "The email service is unavailable. Please try again later.");
+    }
+
+    /** Anything unexpected is logged here and reported without internal detail. */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleUnexpected(Exception exception) {
+        if (exception instanceof ErrorResponse error) {
+            HttpStatus status = HttpStatus.valueOf(error.getStatusCode().value());
+            return buildResponse(status, status.getReasonPhrase());
+        }
+        log.error("Unhandled error", exception);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Something went wrong. Please try again.");
+    }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Map<String, Object>> handleAuthenticationFailure(

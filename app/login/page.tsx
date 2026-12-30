@@ -87,7 +87,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex-1 bg-gray-50 px-6 py-16">
+    <div className="flex-1 bg-gray-50 px-6 py-16">
       <div className="mx-auto max-w-md">
         <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
           <div className="mb-8 text-center">
@@ -160,6 +160,6 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

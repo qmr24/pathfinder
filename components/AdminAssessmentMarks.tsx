@@ -1,93 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent } from "react";
+import { send } from "@/lib/client/api";
+import { inputClass, labelClass, LoadState, Notice, primaryButton, secondaryButton, useAction, useLoad } from "@/components/ui";
 
 type MarkRow = {
-  studentProfileId: string;
-  firstName: string;
-  lastName: string;
-  markId: string | null;
-  marksObtained: number | null;
-  grade: string | null;
-  status: string;
+  studentProfileId: string; firstName: string; lastName: string; markId: string | null;
+  marksObtained: number | null; grade: string | null; status: string; remarks: string | null;
 };
 
 export default function AdminAssessmentMarks({ assessmentId, maxMarks }: { assessmentId: string; maxMarks: number }) {
-  const [rows, setRows] = useState<MarkRow[]>([]);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { data: rows, error, loading, reload } = useLoad<MarkRow[]>(`/api/admin/assessments/${assessmentId}/marks`);
+  const { busy, feedback, run } = useAction();
 
-  async function load() {
-    const response = await fetch(`/api/admin/assessments/${assessmentId}/marks`, { cache: "no-store" });
-    if (!response.ok) throw new Error();
-    setRows(await response.json());
+  function save(event: FormEvent<HTMLFormElement>, row: MarkRow) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    void run(async () => {
+      await send(`/api/admin/assessments/${assessmentId}/marks/${row.studentProfileId}`, "PUT",
+        { marksObtained: Number(data.get("marks")), grade: data.get("grade"), remarks: data.get("remarks") });
+      reload();
+      return `Draft mark saved for ${row.firstName} ${row.lastName}.`;
+    });
   }
 
-  useEffect(() => { void load().catch(() => setMessage("Unable to load the enrolled student roster.")); }, [assessmentId]);
-
-  async function save(row: MarkRow, form: HTMLFormElement) {
-    const formData = new FormData(form);
-    setBusy(true);
-    setMessage("");
-    try {
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrf = await csrfResponse.json();
-      const response = await fetch(`/api/admin/assessments/${assessmentId}/marks/${row.studentProfileId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", [csrf.headerName]: csrf.token },
-        body: JSON.stringify({ marksObtained: Number(formData.get("marks")), grade: formData.get("grade"), remarks: formData.get("remarks") }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Unable to save mark.");
-      setMessage("Draft mark saved.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to save mark.");
-    } finally {
-      setBusy(false);
-    }
+  function publish(published: boolean) {
+    const question = published
+      ? "Publish all saved marks for this assessment? Students will be able to see them."
+      : "Unpublish these marks? Students will no longer see them.";
+    if (!window.confirm(question)) return;
+    void run(async () => {
+      const result = await send<{ updatedCount: number }>(`/api/admin/assessments/${assessmentId}/publication`, "PUT", { published });
+      reload();
+      return `${published ? "Published" : "Unpublished"} ${result.updatedCount} marks.`;
+    });
   }
 
-  async function publish(published: boolean) {
-    setBusy(true);
-    setMessage("");
-    try {
-      const csrfResponse = await fetch("/api/auth/csrf", { cache: "no-store" });
-      const csrf = await csrfResponse.json();
-      const response = await fetch(`/api/admin/assessments/${assessmentId}/publication`, {
-        method: "PUT", headers: { "Content-Type": "application/json", [csrf.headerName]: csrf.token },
-        body: JSON.stringify({ published }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Unable to update publication.");
-      setMessage(published ? `Published ${result.updatedCount} marks.` : `Unpublished ${result.updatedCount} marks.`);
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to update publication.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const saved = rows?.some((row) => row.markId) ?? false;
 
-  return <div className="mt-4 rounded-lg bg-gray-50 p-4">
+  return <div className="mt-4 rounded-lg bg-gray-50 p-3 sm:p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm font-medium text-navy-900">Enrolled students · maximum {maxMarks}</p>
       <div className="flex gap-2">
-        <button type="button" disabled={busy || rows.length === 0} onClick={() => void publish(true)} className="rounded bg-navy-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">Publish marks</button>
-        <button type="button" disabled={busy || rows.length === 0} onClick={() => void publish(false)} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 disabled:opacity-50">Unpublish</button>
+        <button type="button" disabled={busy || !saved} onClick={() => publish(true)} className={primaryButton}>Publish marks</button>
+        <button type="button" disabled={busy || !saved} onClick={() => publish(false)} className={secondaryButton}>Unpublish</button>
       </div>
     </div>
-    {message && <p role="status" className="mt-2 text-xs text-gray-600">{message}</p>}
+    <Notice feedback={feedback} />
+    <LoadState loading={loading} error={error} onRetry={reload} what="the student roster" />
     <div className="mt-3 space-y-3">
-      {rows.map((row) => <form key={row.studentProfileId} onSubmit={(event) => { event.preventDefault(); void save(row, event.currentTarget); }} className="grid gap-2 border-t border-gray-200 pt-3 sm:grid-cols-[1fr_100px_90px_1fr_auto] sm:items-center">
-        <span className="text-sm text-gray-700">{row.firstName} {row.lastName}</span>
-        <input name="marks" required type="number" min="0" max={maxMarks} step="0.01" defaultValue={row.marksObtained ?? ""} placeholder="Marks" className="rounded border border-gray-300 px-2 py-1.5 text-sm" />
-        <input name="grade" maxLength={20} defaultValue={row.grade ?? ""} placeholder="Grade" className="rounded border border-gray-300 px-2 py-1.5 text-sm" />
-        <input name="remarks" placeholder="Remarks" className="rounded border border-gray-300 px-2 py-1.5 text-sm" />
-        <button disabled={busy || row.status === "PUBLISHED"} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50">Save draft</button>
-        <span className="text-xs text-gray-500 sm:col-span-5">{row.status}</span>
-      </form>)}
-      {rows.length === 0 && <p className="text-sm text-gray-500">No active enrolments for this subject.</p>}
+      {rows?.map((row) => {
+        const name = `${row.firstName} ${row.lastName}`;
+        const locked = row.status === "PUBLISHED";
+        return <form key={row.studentProfileId} aria-label={`Mark for ${name}`} onSubmit={(event) => save(event, row)} className="grid gap-2 border-t border-gray-200 pt-3 sm:grid-cols-[1fr_6rem_5rem_1fr_auto] sm:items-end">
+          <p className="text-sm text-gray-800">{name}<span className="block text-xs text-gray-600">{row.status === "MISSING" ? "Not entered" : row.status === "PUBLISHED" ? "Published" : "Draft"}</span></p>
+          <label className={labelClass}>Marks<input name="marks" required disabled={locked} type="number" min="0" max={maxMarks} step="0.01" defaultValue={row.marksObtained ?? ""} className={inputClass} /></label>
+          <label className={labelClass}>Grade<input name="grade" disabled={locked} maxLength={20} defaultValue={row.grade ?? ""} className={inputClass} /></label>
+          <label className={labelClass}>Remarks<input name="remarks" disabled={locked} maxLength={5000} defaultValue={row.remarks ?? ""} className={inputClass} /></label>
+          <button disabled={busy || locked} className={secondaryButton}>Save draft</button>
+        </form>;
+      })}
+      {rows?.length === 0 && <p className="text-sm text-gray-600">No students are enrolled in this subject.</p>}
     </div>
   </div>;
 }
