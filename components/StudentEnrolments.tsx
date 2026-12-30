@@ -56,7 +56,7 @@ export default function StudentEnrolments() {
           const active = enrolments.some((item) => item.subject.id === subject.id && item.active);
           return <div key={subject.id} className="flex items-center justify-between gap-4 py-3">
             <span className="text-sm text-gray-700"><strong className="text-navy-800">{subject.code}</strong> — {subject.name}{active && <span className="ml-2 rounded bg-green-50 px-2 py-0.5 text-xs text-green-800">Enrolled</span>}</span>
-            <button type="button" disabled={busy === subject.id} aria-label={`${active ? "Leave" : "Enrol in"} ${subject.code}`} onClick={() => { if (!active || window.confirm(`Leave ${subject.code} — ${subject.name}?`)) void setActive(subject.id, !active); }} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50">
+            <button type="button" disabled={busy === subject.id} aria-label={`${active ? "Leave subject" : "Enrol in"} ${subject.code}`} onClick={() => { if (!active || window.confirm(`Leave ${subject.code} — ${subject.name}?`)) void setActive(subject.id, !active); }} className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50">
               {busy === subject.id ? "Saving…" : active ? "Leave subject" : "Enrol"}
             </button>
           </div>;

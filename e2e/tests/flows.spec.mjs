@@ -120,7 +120,7 @@ test("subjects, enrolment and monthly marks", async () => {
 
   await annPage.goto("/student/dashboard");
   await annPage.getByRole("button", { name: "Enrol in E2E" }).click();
-  await expect(annPage.getByRole("button", { name: "Leave E2E" })).toBeVisible();
+  await expect(annPage.getByRole("button", { name: "Leave subject E2E" })).toBeVisible();
 
   await section("students");
   const card = admin.locator("article", { hasText: ben.email });

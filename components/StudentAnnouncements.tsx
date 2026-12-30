@@ -26,7 +26,7 @@ export default function StudentAnnouncements() {
     <div className="mt-3 divide-y divide-gray-100">
       {items.map((item) => <article key={item.id} className="py-4">
         <h3 className="font-medium text-navy-900">{item.title}</h3>
-        {item.publishedAt && <p className="mt-1 text-xs text-gray-400">{new Date(item.publishedAt).toLocaleDateString()}</p>}
+        {item.publishedAt && <p className="mt-1 text-xs text-gray-600">{new Date(item.publishedAt).toLocaleDateString()}</p>}
         <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-600">{item.content}</p>
       </article>)}
     </div>
