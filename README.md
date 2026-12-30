@@ -34,6 +34,8 @@ The backend reads these names from its process environment (and may import a loc
 | `SESSION_COOKIE_SECURE` | Set to `true` when served over HTTPS; defaults to `false` for local development |
 | `ADMIN_EMAIL` | Optional bootstrap administrator email |
 | `ADMIN_PASSWORD` | Optional bootstrap administrator password |
+| `PROXY_SHARED_SECRET` | Same value on frontend and backend; enables per-visitor rate limits |
+| `CLIENT_IP_HEADER` | Frontend only: header your host sets with the visitor's address |
 
 The frontend server uses `BACKEND_API_URL` to reach Spring Boot. `NEXT_PUBLIC_CONTACT_EMAIL` (optional, read at build time) is the public address shown on the Contact page. Do not put database or email credentials in `NEXT_PUBLIC_*` variables. Keep local environment files out of Git and do not include secret values in logs or support reports.
 
@@ -72,7 +74,7 @@ Backend API groups include `/api/auth/*`, `/api/registrations`, `/api/activation
 
 Accounts are `PENDING`, `APPROVED`, `REJECTED`, `ACTIVE` or `SUSPENDED`. Admins review pending registrations; approved students activate through an emailed link, which an admin can resend. Suspending a student ends their sessions and blocks sign-in until reactivation.
 
-Password recovery is at `/forgot-password`; links expire after one hour. Sign-in is limited to five attempts per email in 15 minutes. Limits are held in memory, so they apply per backend instance.
+Password recovery is at `/forgot-password`; links expire after one hour. Sign-in is limited to five attempts per email and visitor in 15 minutes (per email when the visitor address is not configured). Public forms have per-visitor hourly limits. Limits are held in memory, so they apply per backend instance.
 
 Examinations move from draft to published (visible to students) and then completed, or can be cancelled.
 
@@ -101,6 +103,22 @@ cd backend
 ./mvnw test
 ```
 
-CI also runs an end-to-end test against a throwaway PostgreSQL container. It runs only when `PATHFINDER_IT_DB_URL` points at localhost.
+CI runs three jobs: frontend type check and build; backend tests, including an application-flow test
+against a throwaway PostgreSQL (only when `PATHFINDER_IT_DB_URL` points at localhost); and browser
+tests in `e2e/` against the whole stack with a stand-in email server. The browser tests cover
+registration to activation, sign-in and recovery, the admin and student workflows, access control,
+accessibility (axe) and phone, tablet and desktop widths.
 
-Database-backed verification and browser testing of authenticated admin/student workflows require a verified non-production/local database target and usable test accounts. Never use undocumented demo credentials or change database records to prepare a visual review.
+## Deployment and status
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **V1 is not yet cleared for production:** complete the
+go-live checklist there first.
+
+## Known limitations
+
+- One backend instance only (in-memory sessions and rate limits).
+- Admin lists are not paginated.
+- Students cannot edit their own profile; an administrator does it.
+- Registration tells the applicant when an email address or NIC is already registered.
+- Resource files are hosted externally and follow the provider's sharing settings.
+- Fonts load from Google Fonts.
