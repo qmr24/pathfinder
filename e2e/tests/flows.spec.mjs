@@ -113,7 +113,7 @@ test("subjects, enrolment and monthly marks", async () => {
   await admin.getByLabel("Subject name").fill("Browser Studies");
   await admin.getByRole("button", { name: "Add subject" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "Subject created." })).toBeVisible();
-  await admin.getByLabel("Subject", { exact: true }).selectOption({ label: "E2E — Browser Studies" });
+  await admin.getByRole("combobox", { name: /^Subject/ }).selectOption({ label: "E2E — Browser Studies" });
   await admin.getByLabel("Assessment title").fill("Unit test one");
   await admin.getByRole("button", { name: "Create assessment" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "Assessment created." })).toBeVisible();
@@ -132,7 +132,7 @@ test("subjects, enrolment and monthly marks", async () => {
   await admin.locator("div", { has: admin.getByText("Unit test one") }).getByRole("button", { name: "Manage marks" }).last().click();
   for (const [student, marks, remarks] of [[ann, "81", "Ann remark"], [ben, "47", "Ben remark"]]) {
     const row = admin.getByRole("form", { name: `Mark for ${student.first} ${student.last}` });
-    await row.getByLabel("Marks").fill(marks);
+    await row.getByLabel("Marks", { exact: true }).fill(marks);
     await row.getByLabel("Remarks").fill(remarks);
     await row.getByRole("button", { name: "Save draft" }).click();
     await expect(admin.getByRole("status").filter({ hasText: `Draft mark saved for ${student.first}` })).toBeVisible();
