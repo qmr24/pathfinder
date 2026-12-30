@@ -51,7 +51,7 @@ export default function AdminExaminationResults() {
   useEffect(() => {
     let current = true;
     setResults([]);
-    setStudentEmail(""); setMarks(""); setGrade(""); setMessage(null);
+    setStudentEmail(""); setMarks(""); setGrade("");
     if (examId) load<Result[]>(`/api/admin/examinations/${examId}/results`)
       .then((loaded) => { if (current) setResults(loaded); })
       .catch((error) => { if (current) fail(error); });
@@ -126,7 +126,7 @@ export default function AdminExaminationResults() {
     <div className="mt-6 border-t border-gray-100 pt-5">
       {loading ? <p className="text-sm text-gray-600">Loading examinations…</p> : exams.length === 0 ? <p className="text-sm text-gray-600">No examinations yet.</p> : <>
         <label htmlFor="exam-select" className="mb-2 block text-sm font-medium text-gray-700">Manage an examination</label>
-        <select id="exam-select" value={examId} onChange={(event) => setExamId(event.target.value)} className="w-full rounded border border-gray-300 px-3 py-2 text-sm sm:max-w-md">
+        <select id="exam-select" value={examId} onChange={(event) => { setMessage(null); setExamId(event.target.value); }} className="w-full rounded border border-gray-300 px-3 py-2 text-sm sm:max-w-md">
           {exams.map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}
         </select>
         {exam && <div className="mt-3 flex flex-wrap gap-2">
