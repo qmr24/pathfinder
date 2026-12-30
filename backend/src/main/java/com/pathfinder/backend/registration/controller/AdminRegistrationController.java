@@ -52,6 +52,9 @@ public class AdminRegistrationController {
                                 profile.getPhoneNumber(),
                                 profile.getDateOfBirth(),
                                 profile.getAddress(),
+                                profile.getNic(),
+                                profile.getSchool(),
+                                profile.getAlExamYear(),
                                 profile.getCreatedAt()
                         ))
                         .toList();
@@ -93,6 +96,9 @@ public class AdminRegistrationController {
             String phoneNumber,
             LocalDate dateOfBirth,
             String address,
+            String nic,
+            String school,
+            Short alExamYear,
             OffsetDateTime submittedAt
     ) {}
 

@@ -1,8 +1,12 @@
 package com.pathfinder.backend.auth.controller;
 
+import java.util.Objects;
+import org.springframework.beans.factory.ObjectProvider;
+import com.pathfinder.backend.security.ClientAddress;
 import com.pathfinder.backend.auth.dto.AuthUserResponse;
 import com.pathfinder.backend.auth.dto.LoginRequest;
 import com.pathfinder.backend.auth.service.AuthService;
+import com.pathfinder.backend.security.SessionAccountValidator;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final ObjectProvider<ClientAddress> clientAddress;
     private final SecurityContextRepository securityContextRepository;
 
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy =
@@ -34,7 +39,9 @@ public class AuthController {
 
     public AuthController(
             AuthService authService,
-            SecurityContextRepository securityContextRepository) {
+            SecurityContextRepository securityContextRepository,
+            ObjectProvider<ClientAddress> clientAddress) {
+        this.clientAddress = clientAddress;
         this.authService = authService;
         this.securityContextRepository = securityContextRepository;
     }
@@ -55,7 +62,9 @@ public class AuthController {
 
         AuthService.LoginResult result = authService.login(
                 request.email(),
-                request.password()
+                request.password(),
+                clientAddress.stream().map(source -> source.of(httpRequest))
+                        .filter(Objects::nonNull).findFirst().orElse(null)
         );
 
         Authentication authentication = result.authentication();
@@ -79,6 +88,9 @@ public class AuthController {
                 httpRequest,
                 httpResponse
         );
+
+        httpRequest.getSession().setAttribute(
+                SessionAccountValidator.AUTHENTICATED_AT, java.time.Instant.now());
 
         return ResponseEntity.ok(result.user());
     }

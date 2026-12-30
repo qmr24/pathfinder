@@ -11,6 +11,10 @@ export default function RegistrationForm() {
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [address, setAddress] = useState("");
 
+  const [nic, setNic] = useState("");
+  const [school, setSchool] = useState("");
+  const [alExamYear, setAlExamYear] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -21,8 +25,29 @@ export default function RegistrationForm() {
     setMessage("");
     setSuccess(false);
 
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
+    if (
+      !firstName.trim() ||
+      !lastName.trim() ||
+      !email.trim() ||
+      !nic.trim() ||
+      !school.trim() ||
+      !alExamYear
+    ) {
       setMessage("Please complete all required fields.");
+      return;
+    }
+
+    const normalizedNic = nic.trim().toUpperCase();
+
+    if (!/^([0-9]{9}[VX]|[0-9]{12})$/.test(normalizedNic)) {
+      setMessage("Please enter a valid Sri Lankan NIC number.");
+      return;
+    }
+
+    const year = Number(alExamYear);
+
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      setMessage("Please enter a valid A/L examination year.");
       return;
     }
 
@@ -53,12 +78,15 @@ export default function RegistrationForm() {
           [csrf.headerName]: csrf.token,
         },
         body: JSON.stringify({
-          firstName,
-          lastName,
-          email,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
           phoneNumber,
           dateOfBirth,
           address,
+          nic: normalizedNic,
+          school: school.trim(),
+          alExamYear: year,
         }),
       });
 
@@ -78,6 +106,9 @@ export default function RegistrationForm() {
       setPhoneNumber("");
       setDateOfBirth("");
       setAddress("");
+      setNic("");
+      setSchool("");
+      setAlExamYear("");
     } catch {
       setMessage("Something went wrong. Please try again.");
     } finally {
@@ -94,7 +125,7 @@ export default function RegistrationForm() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 sm:p-10">
 
           <div className="text-center mb-8">
-            <p className="text-gold-600 uppercase tracking-widest text-xs font-semibold mb-3">
+            <p className="text-navy-700 uppercase tracking-widest text-xs font-semibold mb-3">
               Welcome to Pathfinder
             </p>
 
@@ -102,7 +133,7 @@ export default function RegistrationForm() {
               Student Registration
             </h1>
 
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               Complete the application below to request access to your
               Pathfinder student account.
             </p>
@@ -161,9 +192,62 @@ export default function RegistrationForm() {
                   placeholder="Enter your email address"
                   className={inputClass}
                 />
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-600 mt-2">
                   Your application updates and account activation link will be sent here.
                 </p>
+              </div>
+
+              <div>
+                <label htmlFor="nic" className="block text-sm font-medium text-gray-700 mb-2">
+                  NIC Number *
+                </label>
+                <input
+                  id="nic"
+                  type="text"
+                  required
+                  maxLength={12}
+                  value={nic}
+                  onChange={(event) => setNic(event.target.value.toUpperCase())}
+                  placeholder="Enter your NIC number"
+                  className={inputClass}
+                />
+                <p className="text-xs text-gray-600 mt-2">
+                  Enter your 9-digit NIC with V/X or your 12-digit NIC.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="school" className="block text-sm font-medium text-gray-700 mb-2">
+                  School Name *
+                </label>
+                <input
+                  id="school"
+                  type="text"
+                  required
+                  maxLength={200}
+                  value={school}
+                  onChange={(event) => setSchool(event.target.value)}
+                  placeholder="Enter your school name"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="alExamYear" className="block text-sm font-medium text-gray-700 mb-2">
+                  A/L Examination Year *
+                </label>
+                <input
+                  id="alExamYear"
+                  type="number"
+                  required
+                  min={2000}
+                  max={2100}
+                  step={1}
+                  value={alExamYear}
+                  onChange={(event) => setAlExamYear(event.target.value)}
+                  placeholder="e.g. 2027"
+                  className={inputClass}
+                />
               </div>
 
               <div>
@@ -203,6 +287,7 @@ export default function RegistrationForm() {
                 <textarea
                   id="address"
                   rows={3}
+                  maxLength={500}
                   value={address}
                   onChange={(event) => setAddress(event.target.value)}
                   placeholder="Enter your address"
@@ -224,7 +309,7 @@ export default function RegistrationForm() {
                 {loading ? "Submitting application..." : "Submit Application"}
               </button>
 
-              <p className="text-xs text-gray-400 text-center">
+              <p className="text-xs text-gray-600 text-center">
                 * Required fields
               </p>
             </form>
@@ -237,7 +322,7 @@ export default function RegistrationForm() {
                 <p className="text-green-700 text-sm">{message}</p>
               </div>
 
-              <p className="text-gray-500 text-sm mb-6">
+              <p className="text-gray-600 text-sm mb-6">
                 Your application is awaiting administrator review.
                 You will receive an email if your application is approved.
               </p>
@@ -252,7 +337,7 @@ export default function RegistrationForm() {
           )}
 
           <div className="border-t border-gray-100 mt-8 pt-6 text-center">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               Already have an account? Account activation is available through your administrator's approval email.
             </p>
           </div>

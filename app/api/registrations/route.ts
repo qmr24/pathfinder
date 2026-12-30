@@ -41,6 +41,9 @@ export async function POST(request: Request) {
   const phoneNumber = typeof data.phoneNumber === "string" ? data.phoneNumber.trim() : "";
   const dateOfBirth = typeof data.dateOfBirth === "string" ? data.dateOfBirth : "";
   const address = typeof data.address === "string" ? data.address.trim() : "";
+  const nic = typeof data.nic === "string" ? data.nic.trim().toUpperCase() : "";
+  const school = typeof data.school === "string" ? data.school.trim() : "";
+  const alExamYear = data.alExamYear;
 
   if (
     !email ||
@@ -50,7 +53,14 @@ export async function POST(request: Request) {
     firstName.length > 100 ||
     !lastName ||
     lastName.length > 100 ||
-    phoneNumber.length > 30
+    phoneNumber.length > 30 ||
+    address.length > 500 ||
+    !/^([0-9]{9}[VX]|[0-9]{12})$/.test(nic) ||
+    !school ||
+    school.length > 200 ||
+    !Number.isInteger(alExamYear) ||
+    (alExamYear as number) < 2000 ||
+    (alExamYear as number) > 2100
   ) {
     return NextResponse.json(
       { message: "Please check your registration details." },
@@ -76,6 +86,9 @@ export async function POST(request: Request) {
         phoneNumber: phoneNumber || null,
         dateOfBirth: dateOfBirth || null,
         address: address || null,
+        nic,
+        school,
+        alExamYear,
       }),
       cache: "no-store",
     });

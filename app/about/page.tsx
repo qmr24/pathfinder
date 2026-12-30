@@ -2,19 +2,19 @@ export default function AboutPage() {
   return (
     <div className="max-w-3xl mx-auto px-6 py-16">
       <h1 className="font-display text-4xl text-navy-900 mb-4">About Pathfinder</h1>
-      <p className="text-gray-500 text-lg mb-10 leading-relaxed">
+      <p className="text-gray-600 text-lg mb-10 leading-relaxed">
         Pathfinder is a results and resources platform for G.C.E. A/L Commerce students in Sri Lanka.
       </p>
 
       <div className="prose prose-gray max-w-none text-gray-600 leading-relaxed space-y-5">
         <p>
           We publish monthly assessment results and term examination marks so students can track
-          their progress without any login or registration. Enter your NIC number and your results
-          appear instantly.
+          their progress. Students must sign in to view only the results linked to their own account.
         </p>
         <p>
-          Our resource library is open to everyone — no account needed. Download notes, past papers,
-          model papers, and revision materials across Accounting, Economics, ICT, and Business Studies.
+          Signed-in students can browse notes, past papers, model papers, and revision materials
+          across Accounting, Economics, ICT, and Business Studies. Files are hosted externally, so
+          access depends on each provider’s sharing permissions.
         </p>
         <p>
           Pathfinder is built and maintained to support A/L students preparing for the Sri Lankan

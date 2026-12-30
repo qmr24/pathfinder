@@ -1,0 +1,67 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { send, toLocalInput } from "@/lib/client/api";
+import { inputClass, labelClass, LoadState, Notice, primaryButton, secondaryButton, useAction, useLoad } from "@/components/ui";
+
+type Announcement = { id: string; title: string; content: string; published: boolean; expiresAt: string | null };
+
+export default function AdminAnnouncements() {
+  const { data, error, loading, reload } = useLoad<Announcement[]>("/api/admin/announcements");
+  const { busy, feedback, run } = useAction();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+
+  function clear() { setEditingId(null); setTitle(""); setContent(""); setExpiresAt(""); }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      await send(editingId ? `/api/admin/announcements/${editingId}` : "/api/admin/announcements", editingId ? "PUT" : "POST",
+        { title, content, expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null });
+      clear();
+      reload();
+      return "Announcement saved.";
+    });
+  }
+
+  function edit(item: Announcement) {
+    setEditingId(item.id); setTitle(item.title); setContent(item.content);
+    setExpiresAt(toLocalInput(item.expiresAt));
+  }
+
+  function setPublished(item: Announcement) {
+    void run(async () => {
+      await send(`/api/admin/announcements/${item.id}/publication`, "PATCH", { published: !item.published });
+      reload();
+      return item.published ? "Announcement unpublished." : "Announcement published.";
+    });
+  }
+
+  return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+    <h2 className="text-lg font-semibold text-navy-900">Announcements</h2>
+    <form onSubmit={submit} className="mt-4 space-y-3">
+      <label className={labelClass}>Title<input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} /></label>
+      <label className={labelClass}>Message<textarea required maxLength={20000} rows={4} value={content} onChange={(event) => setContent(event.target.value)} className={inputClass} /></label>
+      <label className={labelClass}>Expires at (optional)<input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} className={`${inputClass} sm:w-64`} /></label>
+      <div className="flex gap-2">
+        <button disabled={busy} className={primaryButton}>{editingId ? "Update announcement" : "Save draft"}</button>
+        {editingId && <button type="button" onClick={clear} className={secondaryButton}>Cancel</button>}
+      </div>
+    </form>
+    <Notice feedback={feedback} />
+    <LoadState loading={loading} error={error} onRetry={reload} what="announcements" />
+    <ul className="mt-5 divide-y divide-gray-100">
+      {data?.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+        <span className="min-w-0 break-words">{item.title} · {item.published ? "Published" : "Draft"}</span>
+        <span className="flex gap-2">
+          <button type="button" disabled={busy} aria-label={`Edit ${item.title}`} onClick={() => edit(item)} className={secondaryButton}>Edit</button>
+          <button type="button" disabled={busy} aria-label={`${item.published ? "Unpublish" : "Publish"} ${item.title}`} onClick={() => setPublished(item)} className={secondaryButton}>{item.published ? "Unpublish" : "Publish"}</button>
+        </span>
+      </li>)}
+    </ul>
+    {data?.length === 0 && <p className="py-3 text-sm text-gray-600">No announcements yet.</p>}
+  </section>;
+}
