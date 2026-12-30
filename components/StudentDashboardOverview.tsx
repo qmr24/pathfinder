@@ -53,21 +53,21 @@ export default function StudentDashboardOverview() {
   return <>
     <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
       <h2 className="text-lg font-semibold text-navy-900">Student profile</h2>
-      {loading && <p className="mt-3 text-sm text-gray-500">Loading profile and academic summary…</p>}
+      {loading && <p className="mt-3 text-sm text-gray-600">Loading profile and academic summary…</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       {profile && <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-        <div><p className="text-xs text-gray-500">Name</p><p className="font-medium text-gray-800">{profile.firstName} {profile.lastName}</p></div>
-        <div><p className="text-xs text-gray-500">Email</p><p className="text-gray-800">{profile.email}</p></div>
-        <div><p className="text-xs text-gray-500">School</p><p className="text-gray-800">{profile.school || "Not provided"}</p></div>
-        <div><p className="text-xs text-gray-500">A/L examination year</p><p className="text-gray-800">{profile.alExamYear ?? "Not provided"}</p></div>
+        <div><p className="text-xs text-gray-600">Name</p><p className="font-medium text-gray-800">{profile.firstName} {profile.lastName}</p></div>
+        <div><p className="text-xs text-gray-600">Email</p><p className="text-gray-800">{profile.email}</p></div>
+        <div><p className="text-xs text-gray-600">School</p><p className="text-gray-800">{profile.school || "Not provided"}</p></div>
+        <div><p className="text-xs text-gray-600">A/L examination year</p><p className="text-gray-800">{profile.alExamYear ?? "Not provided"}</p></div>
       </div>}
     </section>
     <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
       <h2 className="text-lg font-semibold text-navy-900">Academic progress</h2>
       {results && <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-500">Published monthly results</p><p className="mt-1 text-2xl font-semibold text-navy-900">{results.monthlyResults.length}</p></div>
-        <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-500">Published term results</p><p className="mt-1 text-2xl font-semibold text-navy-900">{results.termResults.length}</p></div>
-        <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-500">Average of published marks</p><p className="mt-1 text-2xl font-semibold text-navy-900">{average === null ? "—" : `${average}%`}</p></div>
+        <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-600">Published monthly results</p><p className="mt-1 text-2xl font-semibold text-navy-900">{results.monthlyResults.length}</p></div>
+        <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-600">Published term results</p><p className="mt-1 text-2xl font-semibold text-navy-900">{results.termResults.length}</p></div>
+        <div className="rounded-lg bg-navy-50 p-4"><p className="text-xs text-gray-600">Average of published marks</p><p className="mt-1 text-2xl font-semibold text-navy-900">{average === null ? "—" : `${average}%`}</p></div>
       </div>}
       {bySubject.length > 0 && <ul className="mt-4 space-y-2" aria-label="Average monthly mark by subject">
         {bySubject.map(([code, score]) => <li key={code} className="text-sm text-gray-700">
@@ -75,15 +75,15 @@ export default function StudentDashboardOverview() {
           <div className="mt-1 h-2 rounded bg-gray-100" aria-hidden="true"><div className="h-2 rounded bg-navy-700" style={{ width: `${score}%` }} /></div>
         </li>)}
       </ul>}
-      {results && marks.length === 0 && <p className="mt-3 text-sm text-gray-500">Your published results will appear here when available. Draft marks are not included.</p>}
+      {results && marks.length === 0 && <p className="mt-3 text-sm text-gray-600">Your published results will appear here when available. Draft marks are not included.</p>}
       {results && results.monthlyResults.slice(0, 3).map((item) => <p key={item.id} className="mt-3 text-sm text-gray-700">{item.subjectCode} · {item.assessmentTitle}: {item.marksObtained}/{item.maxMarks}</p>)}
       <a href="/marks" className="mt-4 inline-block text-sm font-medium text-navy-700 hover:text-navy-900">View all published results →</a>
     </section>
     <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
       <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold text-navy-900">Learning resources</h2><a href="/resources" className="text-sm font-medium text-navy-700">Browse all</a></div>
-      {resources.length === 0 ? <p className="mt-3 text-sm text-gray-500">No published resources are available.</p> :
-        <div className="mt-3 divide-y divide-gray-100">{resources.slice(0, 4).map((resource) => <a key={resource.id} href={resource.filePath} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block py-3 text-sm text-navy-800 hover:underline">{resource.title} <span className="text-gray-500">· {resource.fileName}</span></a>)}</div>}
-      <p className="mt-3 text-xs text-gray-500">External file access depends on the provider’s sharing permissions.</p>
+      {resources.length === 0 ? <p className="mt-3 text-sm text-gray-600">No published resources are available.</p> :
+        <div className="mt-3 divide-y divide-gray-100">{resources.slice(0, 4).map((resource) => <a key={resource.id} href={resource.filePath} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block py-3 text-sm text-navy-800 hover:underline">{resource.title} <span className="text-gray-600">· {resource.fileName}</span></a>)}</div>}
+      <p className="mt-3 text-xs text-gray-600">External file access depends on the provider’s sharing permissions.</p>
     </section>
   </>;
 }

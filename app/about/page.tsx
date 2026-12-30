@@ -2,7 +2,7 @@ export default function AboutPage() {
   return (
     <div className="max-w-3xl mx-auto px-6 py-16">
       <h1 className="font-display text-4xl text-navy-900 mb-4">About Pathfinder</h1>
-      <p className="text-gray-500 text-lg mb-10 leading-relaxed">
+      <p className="text-gray-600 text-lg mb-10 leading-relaxed">
         Pathfinder is a results and resources platform for G.C.E. A/L Commerce students in Sri Lanka.
       </p>
 

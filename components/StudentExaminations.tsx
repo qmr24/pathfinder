@@ -20,8 +20,8 @@ export default function StudentExaminations() {
   return <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
     <h2 className="text-lg font-semibold text-navy-900">Upcoming examinations</h2>
     {failed && <p role="alert" className="mt-3 text-sm text-red-700">Unable to load examinations.</p>}
-    {!failed && items === null && <p className="mt-3 text-sm text-gray-500">Loading examinations…</p>}
-    {items?.length === 0 && <p className="mt-3 text-sm text-gray-500">No upcoming examinations.</p>}
+    {!failed && items === null && <p className="mt-3 text-sm text-gray-600">Loading examinations…</p>}
+    {items?.length === 0 && <p className="mt-3 text-sm text-gray-600">No upcoming examinations.</p>}
     <div className="mt-3 divide-y divide-gray-100">
       {items?.map((item) => <article key={item.id} className="py-3">
         <h3 className="font-medium text-navy-900">{item.title}</h3>

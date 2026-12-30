@@ -95,7 +95,7 @@ export default function LoginPage() {
               Pathfinder
             </Link>
             <h1 className="mt-5 text-2xl font-semibold text-navy-900">Welcome back</h1>
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-gray-600">
               Sign in to access your Pathfinder account.
             </p>
           </div>
@@ -152,7 +152,7 @@ export default function LoginPage() {
             <Link href="/forgot-password" className="font-medium text-navy-900 underline">Forgot your password?</Link>
           </p>
 
-          <p className="mt-6 text-center text-sm text-gray-500">
+          <p className="mt-6 text-center text-sm text-gray-600">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="font-medium text-navy-900 hover:text-gold-600">
               Apply here

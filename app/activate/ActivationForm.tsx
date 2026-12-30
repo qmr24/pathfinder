@@ -104,7 +104,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
               </svg>
             </div>
 
-            <p className="text-gold-600 uppercase tracking-widest text-xs font-semibold mb-3">
+            <p className="text-navy-700 uppercase tracking-widest text-xs font-semibold mb-3">
               Welcome to Pathfinder
             </p>
 
@@ -112,7 +112,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
               Activate Your Account
             </h1>
 
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               Create a secure password to activate your student account.
             </p>
           </div>

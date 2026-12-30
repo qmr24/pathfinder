@@ -125,7 +125,7 @@ export default function RegistrationForm() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 sm:p-10">
 
           <div className="text-center mb-8">
-            <p className="text-gold-600 uppercase tracking-widest text-xs font-semibold mb-3">
+            <p className="text-navy-700 uppercase tracking-widest text-xs font-semibold mb-3">
               Welcome to Pathfinder
             </p>
 
@@ -133,7 +133,7 @@ export default function RegistrationForm() {
               Student Registration
             </h1>
 
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               Complete the application below to request access to your
               Pathfinder student account.
             </p>
@@ -322,7 +322,7 @@ export default function RegistrationForm() {
                 <p className="text-green-700 text-sm">{message}</p>
               </div>
 
-              <p className="text-gray-500 text-sm mb-6">
+              <p className="text-gray-600 text-sm mb-6">
                 Your application is awaiting administrator review.
                 You will receive an email if your application is approved.
               </p>

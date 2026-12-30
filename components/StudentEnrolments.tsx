@@ -61,7 +61,7 @@ export default function StudentEnrolments() {
             </button>
           </div>;
         })}
-        {!loading && subjects.length === 0 && !error && <p className="py-3 text-sm text-gray-500">No active subjects are available.</p>}
+        {!loading && subjects.length === 0 && !error && <p className="py-3 text-sm text-gray-600">No active subjects are available.</p>}
       </div>
     </section>
   );

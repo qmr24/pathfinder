@@ -20,9 +20,9 @@ export default function StudentAnnouncements() {
 
   return <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
     <h2 className="text-lg font-semibold text-navy-900">Announcements</h2>
-    {loading && <p className="mt-3 text-sm text-gray-500">Loading announcements…</p>}
+    {loading && <p className="mt-3 text-sm text-gray-600">Loading announcements…</p>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-    {!loading && !error && items.length === 0 && <p className="mt-3 text-sm text-gray-500">No current announcements.</p>}
+    {!loading && !error && items.length === 0 && <p className="mt-3 text-sm text-gray-600">No current announcements.</p>}
     <div className="mt-3 divide-y divide-gray-100">
       {items.map((item) => <article key={item.id} className="py-4">
         <h3 className="font-medium text-navy-900">{item.title}</h3>

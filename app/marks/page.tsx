@@ -79,10 +79,10 @@ export default function MarksPage() {
     <div className="mx-auto max-w-4xl px-6 py-16">
       <div className="mb-10">
         <h1 className="mb-2 font-display text-4xl text-navy-900">Your results</h1>
-        <p className="text-gray-500">Monthly assessments and term examination results.</p>
+        <p className="text-gray-600">Monthly assessments and term examination results.</p>
       </div>
 
-      {loading && <p className="py-8 text-sm text-gray-500">Loading your results…</p>}
+      {loading && <p className="py-8 text-sm text-gray-600">Loading your results…</p>}
 
       {!loading && !signedIn && !error && (
         <section className="rounded-lg border border-gray-200 bg-gray-50 p-6">
@@ -101,11 +101,11 @@ export default function MarksPage() {
           <section>
             <h2 className="mb-4 font-display text-2xl text-navy-900">Monthly assessments</h2>
             {results.monthlyResults.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-500">No monthly results have been published yet.</p>
+              <p className="py-6 text-center text-sm text-gray-600">No monthly results have been published yet.</p>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-gray-200">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr>
+                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600"><tr>
                     <th className="px-4 py-3 text-left">Assessment</th><th className="px-4 py-3 text-left">Subject</th><th className="px-4 py-3 text-left">Period</th><th className="px-4 py-3 text-center">Marks</th><th className="px-4 py-3 text-center">Grade</th>
                   </tr></thead>
                   <tbody className="divide-y divide-gray-100">{results.monthlyResults.map((mark) => (
@@ -125,11 +125,11 @@ export default function MarksPage() {
           <section>
             <h2 className="mb-4 font-display text-2xl text-navy-900">Term examinations</h2>
             {results.termResults.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-500">No term examination results have been published yet.</p>
+              <p className="py-6 text-center text-sm text-gray-600">No term examination results have been published yet.</p>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-gray-200">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr>
+                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600"><tr>
                     <th className="px-4 py-3 text-left">Examination</th><th className="px-4 py-3 text-center">Marks</th><th className="px-4 py-3 text-center">Grade</th>
                   </tr></thead>
                   <tbody className="divide-y divide-gray-100">{results.termResults.map((mark) => (

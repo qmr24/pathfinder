@@ -4,7 +4,7 @@ export default function ContactPage() {
   return (
     <div className="max-w-2xl mx-auto px-6 py-16">
       <h1 className="font-display text-4xl text-navy-900 mb-2">Contact us</h1>
-      <p className="text-gray-500 mb-10">
+      <p className="text-gray-600 mb-10">
         Have a question about your account, your results or a resource?
       </p>
       <div className="rounded-lg border border-gray-200 bg-gray-50 px-6 py-8">

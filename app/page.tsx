@@ -43,7 +43,7 @@ export default function HomePage() {
               </svg>
             </div>
             <h3 className="font-semibold text-lg mb-2">Monthly Assessments</h3>
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               Two assessments per month per subject. Track your performance across Accounting, Economics, ICT and Business Studies.
             </p>
           </div>
@@ -55,7 +55,7 @@ export default function HomePage() {
               </svg>
             </div>
             <h3 className="font-semibold text-lg mb-2">Term Examinations</h3>
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               View your term exam results across all 4 terms. See grades and subject-wise breakdowns at a glance.
             </p>
           </div>
@@ -67,7 +67,7 @@ export default function HomePage() {
               </svg>
             </div>
             <h3 className="font-semibold text-lg mb-2">Study Resources</h3>
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               Free access to notes, past papers, model papers and revision materials for all subjects.
             </p>
           </div>
@@ -77,7 +77,7 @@ export default function HomePage() {
       {/* CTA */}
       <section className="bg-navy-50 py-16 px-6 text-center">
         <h2 className="font-display text-3xl text-navy-900 mb-3">Ready to check your results?</h2>
-        <p className="text-gray-500 mb-8">Sign in to securely view results linked to your student account.</p>
+        <p className="text-gray-600 mb-8">Sign in to securely view results linked to your student account.</p>
         <Link
           href="/login"
           className="bg-navy-800 hover:bg-navy-900 text-white font-semibold px-8 py-3 rounded transition-colors"

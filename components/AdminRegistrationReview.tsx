@@ -38,7 +38,7 @@ export default function AdminRegistrationReview() {
             <p className="mt-2 text-xs text-gray-600">NIC: {application.nic ?? "—"} · School: {application.school ?? "—"} · A/L year: {application.alExamYear ?? "—"}</p>
             <p className="mt-1 text-xs text-gray-600">Born: {application.dateOfBirth ?? "—"} · Phone: {application.phoneNumber ?? "—"}</p>
             {application.address && <p className="mt-1 text-xs text-gray-600">Address: {application.address}</p>}
-            <p className="mt-1 text-xs text-gray-500">Submitted {new Date(application.submittedAt).toLocaleString()}</p>
+            <p className="mt-1 text-xs text-gray-600">Submitted {new Date(application.submittedAt).toLocaleString()}</p>
           </div>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => review(application, "APPROVED")} className={primaryButton}>Approve</button>
