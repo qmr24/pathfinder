@@ -74,7 +74,7 @@ Backend API groups include `/api/auth/*`, `/api/registrations`, `/api/activation
 
 Accounts are `PENDING`, `APPROVED`, `REJECTED`, `ACTIVE` or `SUSPENDED`. Admins review pending registrations; approved students activate through an emailed link, which an admin can resend. Suspending a student ends their sessions and blocks sign-in until reactivation.
 
-Password recovery is at `/forgot-password`; links expire after one hour. Sign-in is limited to five attempts per email and visitor in 15 minutes (per email when the visitor address is not configured). Public forms have per-visitor hourly limits. Limits are held in memory, so they apply per backend instance.
+Password recovery is at `/forgot-password`; links expire after 30 minutes and work once. Sign-in is limited to five attempts per email and visitor in 15 minutes (per email when the visitor address is not configured). Public forms have per-visitor hourly limits. Limits are held in memory, so they apply per backend instance.
 
 Examinations move from draft to published (visible to students) and then completed, or can be cancelled.
 

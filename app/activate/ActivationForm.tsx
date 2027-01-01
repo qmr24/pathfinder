@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 
 interface ActivationFormProps {
   token: string | null;
@@ -127,9 +128,8 @@ export default function ActivationForm({ token }: ActivationFormProps) {
                   New Password
                 </label>
 
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={12}
@@ -152,9 +152,8 @@ export default function ActivationForm({ token }: ActivationFormProps) {
                   Confirm Password
                 </label>
 
-                <input
+                <PasswordInput
                   id="confirmPassword"
-                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={12}

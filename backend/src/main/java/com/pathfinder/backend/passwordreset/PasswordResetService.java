@@ -27,6 +27,8 @@ import java.util.Locale;
  */
 @Service
 public class PasswordResetService {
+    /** Short enough that a leaked email is soon useless. */
+    static final Duration LINK_LIFETIME = Duration.ofMinutes(30);
     private static final String INVALID = "Invalid or expired password reset link.";
 
     private final UserRepository userRepository;
@@ -59,7 +61,7 @@ public class PasswordResetService {
             byte[] bytes = new byte[32];
             random.nextBytes(bytes);
             String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            tokenRepository.save(new AccountActivationToken(user, hash(raw), now.plusHours(1)));
+            tokenRepository.save(new AccountActivationToken(user, hash(raw), now.plus(LINK_LIFETIME)));
             events.publishEvent(new PasswordResetRequested(user.getEmail(), raw));
         });
     }

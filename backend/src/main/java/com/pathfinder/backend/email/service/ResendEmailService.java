@@ -45,7 +45,7 @@ public class ResendEmailService {
         String html = """
                 <h2>Reset your PathFinder password</h2>
                 <p><a href="%s">Choose a new password</a></p>
-                <p>This link expires in 1 hour. If you did not ask for it, you can ignore this email.</p>
+                <p>This link expires in 30 minutes. If you did not ask for it, you can ignore this email.</p>
                 """.formatted(safeUrl);
         send(new ResendEmailRequest(fromEmail, List.of(recipientEmail),
                 "Reset your PathFinder password", html));
