@@ -43,6 +43,12 @@ public class Examination {
     @Column(name = "capacity", nullable = false)
     private Integer capacity;
 
+    @Column(name = "booking_opens_at")
+    private OffsetDateTime bookingOpensAt;
+
+    @Column(name = "booking_closes_at")
+    private OffsetDateTime bookingClosesAt;
+
     @Column(name = "status", nullable = false, length = 20)
     private String status = "DRAFT";
 
@@ -86,12 +92,19 @@ public class Examination {
         this.updatedAt = OffsetDateTime.now();
     }
 
+    public void setBookingWindow(OffsetDateTime opensAt, OffsetDateTime closesAt) {
+        this.bookingOpensAt = opensAt;
+        this.bookingClosesAt = closesAt;
+    }
+
     public void changeStatus(String status) {
         this.status = status;
         this.updatedAt = OffsetDateTime.now();
     }
 
     public UUID getId() { return id; }
+    public OffsetDateTime getBookingOpensAt() { return bookingOpensAt; }
+    public OffsetDateTime getBookingClosesAt() { return bookingClosesAt; }
     public String getDescription() { return description; }
     public OffsetDateTime getEndsAt() { return endsAt; }
     public String getVenue() { return venue; }

@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;
 import com.pathfinder.backend.academic.examination.entity.Examination;
+import com.pathfinder.backend.academic.examination.repository.ExamBookingRepository;
 import com.pathfinder.backend.academic.examination.repository.ExaminationRepository;
 import com.pathfinder.backend.user.entity.User;
 import com.pathfinder.backend.user.repository.UserRepository;
@@ -21,10 +22,13 @@ public class AdminExaminationService {
     private final ExaminationRepository examinationRepository;
     private final UserRepository userRepository;
     private final ExaminationResultRepository resultRepository;
+    private final ExamBookingRepository bookingRepository;
 
     public AdminExaminationService(ExaminationRepository examinationRepository,
             UserRepository userRepository,
-            ExaminationResultRepository resultRepository) {
+            ExaminationResultRepository resultRepository,
+            ExamBookingRepository bookingRepository) {
+        this.bookingRepository = bookingRepository;
         this.resultRepository = resultRepository;
         this.examinationRepository = examinationRepository;
         this.userRepository = userRepository;
@@ -39,21 +43,28 @@ public class AdminExaminationService {
     @Transactional
     public Examination create(String email, String title, String description,
             OffsetDateTime startsAt, OffsetDateTime endsAt, String venue,
-            Integer capacity, Integer maxMarks) {
+            Integer capacity, Integer maxMarks,
+            OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt) {
         User admin = requireAdmin(email);
         if (!endsAt.isAfter(startsAt)) {
             throw new IllegalArgumentException("End time must be after start time.");
         }
-        return examinationRepository.save(new Examination(title.trim(), description,
-                startsAt, endsAt, venue.trim(), capacity, maxMarks, admin));
+        requireValidWindow(startsAt, bookingOpensAt, bookingClosesAt);
+        Examination exam = new Examination(title.trim(), description,
+                startsAt, endsAt, venue.trim(), capacity, maxMarks, admin);
+        exam.setBookingWindow(bookingOpensAt, bookingClosesAt);
+        return examinationRepository.save(exam);
     }
 
     @Transactional
     public Examination update(String email, UUID id, String title, String description,
             OffsetDateTime startsAt, OffsetDateTime endsAt, String venue,
-            Integer capacity, Integer maxMarks) {
+            Integer capacity, Integer maxMarks,
+            OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt) {
         requireAdmin(email);
-        Examination exam = require(id);
+        // Locked so that no booking can slip in while the capacity changes.
+        Examination exam = examinationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Examination not found."));
         if ("CANCELLED".equals(exam.getStatus()) || "COMPLETED".equals(exam.getStatus())) {
             throw new IllegalArgumentException("Cancelled or completed examinations cannot be edited.");
         }
@@ -65,7 +76,12 @@ public class AdminExaminationService {
                 .anyMatch(result -> result.getMarksObtained().compareTo(newMaximum) > 0)) {
             throw new IllegalArgumentException("Maximum marks cannot be lower than an entered result.");
         }
+        if (bookingRepository.countByExaminationIdAndStatusNot(id, "CANCELLED") > capacity) {
+            throw new IllegalArgumentException("Capacity cannot be lower than the number of bookings.");
+        }
+        requireValidWindow(startsAt, bookingOpensAt, bookingClosesAt);
         exam.update(title.trim(), description, startsAt, endsAt, venue.trim(), capacity, maxMarks);
+        exam.setBookingWindow(bookingOpensAt, bookingClosesAt);
         return exam;
     }
 
@@ -89,10 +105,14 @@ public class AdminExaminationService {
         return exam;
     }
 
-    @Transactional(readOnly = true)
-    public List<Examination> upcoming() {
-        return examinationRepository.findAllByStatusAndEndsAtAfterOrderByStartsAtAsc(
-                "PUBLISHED", OffsetDateTime.now());
+    private static void requireValidWindow(OffsetDateTime startsAt, OffsetDateTime opensAt,
+            OffsetDateTime closesAt) {
+        if (opensAt != null && closesAt != null && !closesAt.isAfter(opensAt)) {
+            throw new IllegalArgumentException("Booking must close after it opens.");
+        }
+        if (opensAt != null && !startsAt.isAfter(opensAt)) {
+            throw new IllegalArgumentException("Booking must open before the examination starts.");
+        }
     }
 
     private Examination require(UUID id) {

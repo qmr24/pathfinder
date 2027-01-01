@@ -40,7 +40,8 @@ public class AdminExaminationController {
             @Valid @RequestBody ExaminationRequest request) {
         Examination exam = service.create(authentication.getName(), request.title(),
                 request.description(), request.startsAt(), request.endsAt(),
-                request.venue(), request.capacity(), request.maxMarks());
+                request.venue(), request.capacity(), request.maxMarks(),
+                request.bookingOpensAt(), request.bookingClosesAt());
         return ResponseEntity.status(HttpStatus.CREATED).body(ExaminationResponse.from(exam));
     }
 
@@ -49,7 +50,8 @@ public class AdminExaminationController {
             @PathVariable UUID examinationId, @Valid @RequestBody ExaminationRequest request) {
         return ExaminationResponse.from(service.update(authentication.getName(), examinationId,
                 request.title(), request.description(), request.startsAt(), request.endsAt(),
-                request.venue(), request.capacity(), request.maxMarks()));
+                request.venue(), request.capacity(), request.maxMarks(),
+                request.bookingOpensAt(), request.bookingClosesAt()));
     }
 
     @PutMapping("/api/admin/examinations/{examinationId}/status")
@@ -57,11 +59,6 @@ public class AdminExaminationController {
             @PathVariable UUID examinationId, @RequestBody StatusRequest request) {
         return ExaminationResponse.from(service.changeStatus(
                 authentication.getName(), examinationId, request.status()));
-    }
-
-    @GetMapping("/api/student/examinations")
-    public List<ExaminationResponse> upcoming() {
-        return service.upcoming().stream().map(ExaminationResponse::from).toList();
     }
 
     public record StatusRequest(String status) {}
@@ -73,15 +70,18 @@ public class AdminExaminationController {
             @NotNull OffsetDateTime endsAt,
             @NotBlank @Size(max = 255) String venue,
             @NotNull @Positive Integer capacity,
-            @NotNull @Positive Integer maxMarks) {}
+            @NotNull @Positive Integer maxMarks,
+            OffsetDateTime bookingOpensAt,
+            OffsetDateTime bookingClosesAt) {}
 
     public record ExaminationResponse(UUID id, String title, String description,
             OffsetDateTime startsAt, OffsetDateTime endsAt, String venue, Integer capacity,
-            Integer maxMarks, String status) {
+            Integer maxMarks, String status, OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt) {
         static ExaminationResponse from(Examination exam) {
             return new ExaminationResponse(exam.getId(), exam.getTitle(), exam.getDescription(),
                     exam.getStartsAt(), exam.getEndsAt(), exam.getVenue(), exam.getCapacity(),
-                    exam.getMaxMarks(), exam.getStatus());
+                    exam.getMaxMarks(), exam.getStatus(),
+                    exam.getBookingOpensAt(), exam.getBookingClosesAt());
         }
     }
 }

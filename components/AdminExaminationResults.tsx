@@ -2,13 +2,14 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { messageOf, send, toLocalInput } from "@/lib/client/api";
+import AdminExamBookings from "@/components/AdminExamBookings";
 import { Feedback, inputClass, labelClass, Notice, primaryButton, secondaryButton } from "@/components/ui";
 
-type Examination = { id: string; title: string; description: string | null; startsAt: string; endsAt: string; venue: string; capacity: number; maxMarks: number; status: string };
+type Examination = { id: string; title: string; description: string | null; startsAt: string; endsAt: string; venue: string; capacity: number; maxMarks: number; status: string; bookingOpensAt: string | null; bookingClosesAt: string | null };
 type Result = { id: string; studentEmail: string; marksObtained: number; maxMarks: number; grade: string | null; status: string };
 type Student = { id: string; email: string; firstName: string; lastName: string };
 
-const emptyExam = { title: "", startsAt: "", endsAt: "", venue: "", capacity: "100", maxMarks: "100" };
+const emptyExam = { title: "", startsAt: "", endsAt: "", venue: "", capacity: "100", maxMarks: "100", bookingOpensAt: "", bookingClosesAt: "" };
 const transitions: Record<string, [string, string][]> = {
   DRAFT: [["PUBLISHED", "Publish"], ["CANCELLED", "Cancel examination"]],
   PUBLISHED: [["DRAFT", "Return to draft"], ["COMPLETED", "Mark completed"], ["CANCELLED", "Cancel examination"]],
@@ -73,6 +74,8 @@ export default function AdminExaminationResults() {
         endsAt: new Date(form.endsAt).toISOString(),
         capacity: Number(form.capacity),
         maxMarks: Number(form.maxMarks),
+        bookingOpensAt: form.bookingOpensAt ? new Date(form.bookingOpensAt).toISOString() : null,
+        bookingClosesAt: form.bookingClosesAt ? new Date(form.bookingClosesAt).toISOString() : null,
       });
       setForm(emptyExam); setEditingId(null);
       await loadExams(); setExamId(saved.id);
@@ -82,7 +85,7 @@ export default function AdminExaminationResults() {
 
   function edit(item: Examination) {
     setEditingId(item.id);
-    setForm({ title: item.title, venue: item.venue, startsAt: toLocalInput(item.startsAt), endsAt: toLocalInput(item.endsAt), capacity: String(item.capacity), maxMarks: String(item.maxMarks) });
+    setForm({ title: item.title, venue: item.venue, startsAt: toLocalInput(item.startsAt), endsAt: toLocalInput(item.endsAt), capacity: String(item.capacity), maxMarks: String(item.maxMarks), bookingOpensAt: toLocalInput(item.bookingOpensAt), bookingClosesAt: toLocalInput(item.bookingClosesAt) });
   }
 
   function changeStatus(status: string, label: string) {
@@ -117,6 +120,10 @@ export default function AdminExaminationResults() {
       {field("venue", "Venue")}
       {field("capacity", "Capacity", "number")}
       {field("maxMarks", "Maximum marks", "number")}
+      {([["bookingOpensAt", "Booking opens (optional)"], ["bookingClosesAt", "Booking closes (optional)"]] as const).map(([name, label]) =>
+        <label key={name} className={labelClass}>{label}
+          <input type="datetime-local" value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} className={inputClass} />
+        </label>)}
       <div className="flex gap-2">
         <button disabled={busy} className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{editingId ? "Update examination" : "Create examination"}</button>
         {editingId && <button type="button" className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy-800 disabled:opacity-50" onClick={() => { setEditingId(null); setForm(emptyExam); }}>Cancel</button>}
@@ -154,6 +161,7 @@ export default function AdminExaminationResults() {
           </li>)}
         </ul>
         {results.length === 0 && <p className="py-3 text-sm text-gray-600">No results have been entered for this examination.</p>}
+        {exam && <AdminExamBookings key={exam.id} examinationId={exam.id} startsAt={exam.startsAt} cancelled={exam.status === "CANCELLED"} />}
       </>}
     </div>
   </section>;
