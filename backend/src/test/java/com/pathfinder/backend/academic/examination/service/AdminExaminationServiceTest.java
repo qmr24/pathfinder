@@ -21,6 +21,7 @@ import static org.mockito.Mockito.*;
 class AdminExaminationServiceTest {
     @Mock private ExaminationRepository examinationRepository;
     @Mock private UserRepository userRepository;
+    @Mock private com.pathfinder.backend.academic.examination.repository.ExamBookingRepository examBookingRepository;
     @InjectMocks private AdminExaminationService service;
 
     @Test
@@ -32,7 +33,7 @@ class AdminExaminationServiceTest {
         OffsetDateTime start = OffsetDateTime.now().minusMonths(2);
 
         Examination result = service.create("admin@example.com", "Term 1", null, start,
-                start.plusHours(3), "School", 100, 100);
+                start.plusHours(3), "School", 100, 100, null, null);
 
         assertEquals("Term 1", result.getTitle());
         assertEquals(start, result.getStartsAt());
