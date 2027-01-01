@@ -7,13 +7,13 @@ export async function forward(request: Request, path: string) {
   const backendUrl = getBackendUrl();
   if (!backendUrl) return NextResponse.json({ message: "The service is not configured." }, { status: 503 });
   try {
-    const response = await fetch(`${backendUrl}${path}`, {
+    const response = await fetch(`${backendUrl}${path}${new URL(request.url).search}`, {
       method: request.method,
       headers: backendHeaders(request),
       ...(request.method === "GET" ? {} : { body: await request.text() }),
       cache: "no-store",
     });
-    const result = new NextResponse(await response.text(), {
+    const result = new NextResponse(response.status === 204 ? null : await response.text(), {
       status: response.status,
       headers: {
         "Content-Type": response.headers.get("Content-Type") || "application/json",

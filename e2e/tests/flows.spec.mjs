@@ -40,7 +40,7 @@ async function linkFor(request, email, path) {
 async function signIn(page, email, password) {
   await page.goto("/login");
   await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
@@ -177,6 +177,47 @@ test("examinations and term results", async () => {
   await expect(benPage.getByText("66 / 100")).toHaveCount(0);
 });
 
+test("class attendance reaches the student", async () => {
+  await section("attendance");
+  await admin.getByRole("combobox", { name: /^Subject/ }).selectOption({ label: "E2E — Browser Studies" });
+  await admin.getByLabel("Class name").fill("Morning class");
+  await admin.getByRole("button", { name: "Add class" }).click();
+  const register = admin.getByRole("form", { name: "Attendance register" });
+  await register.getByLabel("Attendance for Ann Perera").selectOption("LATE");
+  await register.getByRole("button", { name: "Save attendance" }).click();
+  await expect(register.getByRole("status")).toContainText("Attendance saved for 1 student.");
+  await checkPage(admin, "admin attendance register");
+  await annPage.goto("/student/dashboard");
+  await expect(annPage.getByText("E2E — Browser Studies: 100%")).toBeVisible();
+});
+
+test("students book a seat, cancel it and book again", async () => {
+  await annPage.goto("/student/dashboard");
+  await annPage.getByRole("button", { name: "Book a seat for Term One Paper" }).click();
+  await expect(annPage.getByRole("status").filter({ hasText: "Seat booked" })).toBeVisible();
+  await annPage.getByRole("button", { name: "Cancel booking for Term One Paper" }).click();
+  await expect(annPage.getByRole("status").filter({ hasText: "Booking cancelled" })).toBeVisible();
+  await annPage.getByRole("button", { name: "Book a seat for Term One Paper" }).click();
+  await expect(annPage.getByText("You have a seat.")).toBeVisible();
+  await section("examinations");
+  await expect(admin.getByRole("heading", { name: "Seat bookings (1)" })).toBeVisible();
+});
+
+test("password fields can be shown and hidden", async ({ page }) => {
+  for (const [path, label] of [["/login", "Password"], ["/reset-password?token=x", "New password"], ["/activate?token=x", "New Password"]]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const field = page.getByLabel(label, { exact: true });
+    await field.fill("typed-secret-value");
+    await expect(field).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Show password" }).first().click();
+    await expect(field).toHaveAttribute("type", "text");
+    await expect(field).toHaveValue("typed-secret-value");
+    await page.getByRole("button", { name: "Hide password" }).click();
+    await expect(field).toHaveAttribute("type", "password");
+  }
+});
+
 test("announcements and resources reach students only once published", async () => {
   await section("announcements");
   await admin.getByLabel("Title").fill("Holiday notice");
@@ -207,7 +248,7 @@ test("announcements and resources reach students only once published", async () 
 });
 
 test("signed-in screens are accessible and fit every screen", async () => {
-  for (const name of ["applications", "students", "assessments", "examinations", "resources", "announcements"]) {
+  for (const name of ["applications", "students", "assessments", "attendance", "examinations", "resources", "announcements"]) {
     await section(name);
     await checkPage(admin, `admin ${name}`);
   }
@@ -219,7 +260,7 @@ test("signed-in screens are accessible and fit every screen", async () => {
 
 test("students and visitors cannot use administrator functions", async ({ page }) => {
   const adminUrls = ["/api/admin/students", "/api/admin/registrations/pending", "/api/admin/subjects",
-    "/api/admin/assessments", "/api/admin/examinations", "/api/admin/resources", "/api/admin/announcements"];
+    "/api/admin/assessments", "/api/admin/attendance?subjectId=00000000-0000-0000-0000-000000000000", "/api/admin/examinations", "/api/admin/resources", "/api/admin/announcements"];
   const students = await (await admin.request.get("/api/admin/students")).json();
   const benProfile = students.find((student) => student.email === ben.email);
   for (const url of [...adminUrls, `/api/admin/students/${benProfile.id}`, `/api/admin/students/${benProfile.id}/enrolments`]) {
@@ -272,7 +313,7 @@ test("logout, password recovery and sign-in limit", async ({ request }) => {
   await expect(annPage.getByRole("status")).toContainText("reset link is on its way");
   const link = await linkFor(request, ann.email, "/reset-password");
   await annPage.goto(link);
-  await annPage.getByLabel("New password").fill("a-new-password-456");
+  await annPage.getByLabel("New password", { exact: true }).fill("a-new-password-456");
   await annPage.getByLabel("Confirm password").fill("a-new-password-456");
   await annPage.getByRole("button", { name: "Change password" }).click();
   await expect(annPage.getByRole("link", { name: "Sign in" })).toBeVisible();

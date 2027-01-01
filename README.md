@@ -76,11 +76,13 @@ Accounts are `PENDING`, `APPROVED`, `REJECTED`, `ACTIVE` or `SUSPENDED`. Admins 
 
 Password recovery is at `/forgot-password`; links expire after 30 minutes and work once. Sign-in is limited to five attempts per email and visitor in 15 minutes (per email when the visitor address is not configured). Public forms have per-visitor hourly limits. Limits are held in memory, so they apply per backend instance.
 
-Examinations move from draft to published (visible to students) and then completed, or can be cancelled.
+Examinations move from draft to published (visible to students) and then completed, or can be cancelled. Students book a seat while booking is open and seats remain, and can cancel until the examination starts; an administrator then records who attended.
+
+Class attendance is recorded per subject and date (present, late, absent or excused). Students see their own records as soon as they are saved. Late counts as attended; excused classes are left out of the percentage.
 
 ## Database and migrations
 
-Flyway migration files are in `backend/src/main/resources/db/migration/`. V1–V8 are the existing schema history. Do not edit migrations already applied to a database. Add a new versioned migration for a necessary schema change only after checking migration history and schema compatibility. Do not run the legacy SQL under `supabase/migrations/` against the Flyway-managed database.
+Flyway migration files are in `backend/src/main/resources/db/migration/`. V1–V8 are the existing schema history; V9 adds class attendance. Do not edit migrations already applied to a database. Add a new versioned migration for a necessary schema change only after checking migration history and schema compatibility. Do not run the legacy SQL under `supabase/migrations/` against the Flyway-managed database.
 
 ## Verification
 

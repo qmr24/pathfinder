@@ -72,7 +72,9 @@ large intakes in batches or upgrade. A failed approval email can be re-sent from
 
 ## 6. Migrations and backups
 
-Flyway runs **every time the backend starts**.
+Flyway runs **every time the backend starts**, including a local start whose `backend/.env` points at
+a real database. This release adds `V9__class_attendance.sql`: back up first, and start against
+staging before the main database.
 
 1. Before the first start against an existing database, compare `flyway_schema_history` with
    `backend/src/main/resources/db/migration` (`flyway info` and `flyway validate`, which change
