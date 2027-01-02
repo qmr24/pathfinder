@@ -84,6 +84,6 @@ public class AudienceService {
                 throw new IllegalArgumentException("Choose an active subject.");
             }
         }
-        item.target(audience, subject, needsBatch ? year.shortValue() : null);
+        item.target(audience, needsSubject ? subject : null, needsBatch ? year.shortValue() : null);
     }
 }
