@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import AdminAnnouncements from "@/components/AdminAnnouncements";
 import AdminAssessments from "@/components/AdminAssessments";
-import AdminAttendance from "@/components/AdminAttendance";
 import AdminExaminationResults from "@/components/AdminExaminationResults";
 import AdminRegistrationReview from "@/components/AdminRegistrationReview";
 import AdminResources from "@/components/AdminResources";
@@ -13,7 +12,6 @@ const sections = [
   ["applications", "Applications", AdminRegistrationReview],
   ["students", "Students", AdminStudents],
   ["assessments", "Subjects and assessments", AdminAssessments],
-  ["attendance", "Attendance", AdminAttendance],
   ["examinations", "Examinations", AdminExaminationResults],
   ["resources", "Resources", AdminResources],
   ["announcements", "Announcements", AdminAnnouncements],

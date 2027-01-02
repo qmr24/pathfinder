@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/server/auth";
-import StudentAttendance from "@/components/StudentAttendance";
 import StudentExaminations from "@/components/StudentExaminations";
 import StudentEnrolments from "@/components/StudentEnrolments";
 import StudentAnnouncements from "@/components/StudentAnnouncements";
@@ -36,7 +35,6 @@ export default async function StudentDashboardPage() {
         </section>
         <StudentDashboardOverview />
         <StudentExaminations />
-        <StudentAttendance />
         <StudentEnrolments />
         <StudentAnnouncements />
       </div>

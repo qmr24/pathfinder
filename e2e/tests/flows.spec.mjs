@@ -179,20 +179,6 @@ test("examinations and term results", async () => {
   await expect(benPage.getByText("66 / 100")).toHaveCount(0);
 });
 
-test("class attendance reaches the student", async () => {
-  await section("attendance");
-  await admin.getByRole("combobox", { name: /^Subject/ }).selectOption({ label: "E2E — Browser Studies" });
-  await admin.getByLabel("Class name").fill("Morning class");
-  await admin.getByRole("button", { name: "Add class" }).click();
-  const register = admin.getByRole("form", { name: "Attendance register" });
-  await register.getByLabel("Attendance for Ann Perera").selectOption("LATE");
-  await register.getByRole("button", { name: "Save attendance" }).click();
-  await expect(register.getByRole("status")).toContainText("Attendance saved for 1 student.");
-  await checkPage(admin, "admin attendance register");
-  await annPage.goto("/student/dashboard");
-  await expect(annPage.getByText("E2E — Browser Studies: 100%")).toBeVisible();
-});
-
 test("students book a seat, cancel it and book again", async () => {
   await annPage.goto("/student/dashboard");
   await annPage.getByRole("button", { name: "Enrol in examination Term One Paper" }).click();
@@ -279,7 +265,7 @@ test("each batch sees only its own resources", async () => {
 });
 
 test("signed-in screens are accessible and fit every screen", async () => {
-  for (const name of ["applications", "students", "assessments", "attendance", "examinations", "resources", "announcements"]) {
+  for (const name of ["applications", "students", "assessments", "examinations", "resources", "announcements"]) {
     await section(name);
     await checkPage(admin, `admin ${name}`);
   }
@@ -291,7 +277,7 @@ test("signed-in screens are accessible and fit every screen", async () => {
 
 test("students and visitors cannot use administrator functions", async ({ page }) => {
   const adminUrls = ["/api/admin/students", "/api/admin/registrations/pending", "/api/admin/subjects",
-    "/api/admin/assessments", "/api/admin/attendance?subjectId=00000000-0000-0000-0000-000000000000", "/api/admin/examinations", "/api/admin/resources", "/api/admin/announcements"];
+    "/api/admin/assessments", "/api/admin/examinations", "/api/admin/resources", "/api/admin/announcements"];
   const students = await (await admin.request.get("/api/admin/students")).json();
   const benProfile = students.find((student) => student.email === ben.email);
   for (const url of [...adminUrls, `/api/admin/students/${benProfile.id}`, `/api/admin/students/${benProfile.id}/enrolments`]) {

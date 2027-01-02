@@ -45,7 +45,7 @@ runtime credentials have been reviewed.
 8. Restart the backend and verify database connectivity.
 9. Test registration, admin approval, activation, login, logout, student
    dashboard, resources, assessments, marks, examinations, bookings, results,
-   attendance, and announcements.
+   and announcements.
 10. Verify that `anon`, `authenticated`, and `service_role` cannot read or
     modify any PathFinder public table through the Data API.
 11. Re-run Supabase security issues/advisors and verify the RLS-disabled
