@@ -99,7 +99,8 @@ public class AdminExaminationService {
     @Transactional
     public Examination changeStatus(String email, UUID id, String status) {
         requireAdmin(email);
-        Examination exam = require(id);
+        Examination exam = examinationRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Examination not found."));
         Set<String> allowed = switch (exam.getStatus()) {
             case "DRAFT" -> Set.of("PUBLISHED", "CANCELLED");
             case "PUBLISHED" -> Set.of("DRAFT", "CANCELLED", "COMPLETED");
@@ -111,6 +112,13 @@ public class AdminExaminationService {
         if ("CANCELLED".equals(status) && resultRepository.findAllByExaminationId(id).stream()
                 .anyMatch(result -> "PUBLISHED".equals(result.getStatus()))) {
             throw new IllegalArgumentException("Unpublish the results before cancelling this examination.");
+        }
+        if ("CANCELLED".equals(status)) {
+            // Keep booking rows for the audit trail, but release every reserved seat.
+            // Already-recorded ATTENDED/ABSENT outcomes remain intact.
+            bookingRepository.findAllByExaminationIdOrderByBookedAtAsc(id).stream()
+                    .filter(booking -> "BOOKED".equals(booking.getStatus()))
+                    .forEach(booking -> booking.changeStatus("CANCELLED"));
         }
         exam.changeStatus(status);
         return exam;
