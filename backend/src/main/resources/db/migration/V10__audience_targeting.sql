@@ -29,8 +29,8 @@ ALTER TABLE study_materials ADD CONSTRAINT chk_study_material_audience CHECK (
     OR (audience = 'SUBJECT' AND target_batch_year IS NULL AND subject_id IS NOT NULL));
 
 ALTER TABLE examinations ADD CONSTRAINT chk_examination_audience CHECK (
-    (audience = 'ALL' AND target_batch_year IS NULL)
-    OR (audience = 'BATCH' AND target_batch_year IS NOT NULL)
+    (audience = 'ALL' AND target_batch_year IS NULL AND subject_id IS NULL)
+    OR (audience = 'BATCH' AND target_batch_year IS NOT NULL AND subject_id IS NULL)
     OR (audience = 'SUBJECT_BATCH' AND target_batch_year IS NOT NULL AND subject_id IS NOT NULL)
     OR (audience = 'SUBJECT' AND target_batch_year IS NULL AND subject_id IS NOT NULL));
 
