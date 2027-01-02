@@ -41,6 +41,9 @@ REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public
     FROM anon, authenticated, service_role;
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public
     FROM anon, authenticated, service_role;
+-- Also remove any ACL granted through the inherited PUBLIC role.
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM PUBLIC;
+REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
 
 -- Prevent future objects created by Flyway's postgres migration account
 -- from automatically becoming accessible through the Data API.
@@ -49,11 +52,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-    REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, service_role;
--- PostgreSQL grants EXECUTE on new functions to PUBLIC by default. Remove
--- that implicit grant for functions created by the Flyway postgres role.
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres
-    REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+    REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE ALL ON SEQUENCES FROM PUBLIC;
 
 -- Enable RLS on every PathFinder application table, including the two
 -- attendance tables that already had RLS enabled.
