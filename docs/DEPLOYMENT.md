@@ -36,7 +36,8 @@ java -jar target/*.jar
 | Variable | Value |
 | --- | --- |
 | `SPRING_PROFILES_ACTIVE` | `prod` (secure session cookie, graceful shutdown, small pool) |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | See Supabase below |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | See Supabase below; the application account |
+| `FLYWAY_DB_USERNAME`, `FLYWAY_DB_PASSWORD` | Migration account, if different |
 | `DB_POOL_SIZE` | Optional, default 5 |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | See email below |
 | `FRONTEND_URL` | Public HTTPS URL of the frontend, used in emailed links |
@@ -73,8 +74,9 @@ large intakes in batches or upgrade. A failed approval email can be re-sent from
 ## 6. Migrations and backups
 
 Flyway runs **every time the backend starts**, including a local start whose `backend/.env` points at
-a real database. This release adds `V9__class_attendance.sql` and `V10__audience_targeting.sql`: back up first, and
-start against staging before the main database. V10 adds audience columns, keeps existing records
+a real database. This release includes `V9__class_attendance.sql`, `V10__audience_targeting.sql` and
+`V11__secure_public_api_access.sql`: back up first, and start against staging before the main database.
+V10 adds audience columns, keeps existing records
 visible to the same students, and replaces the monthly-assessment uniqueness rule with one that
 allows the same number for different batches.
 

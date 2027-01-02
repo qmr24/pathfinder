@@ -26,8 +26,8 @@ The backend reads these names from its process environment (and may import a loc
 | Variable | Purpose |
 | --- | --- |
 | `DB_URL` | Spring datasource and Flyway JDBC URL |
-| `DB_USERNAME` | Database user |
-| `DB_PASSWORD` | Database password |
+| `DB_USERNAME`, `DB_PASSWORD` | Account the application runs as |
+| `FLYWAY_DB_USERNAME`, `FLYWAY_DB_PASSWORD` | Account that runs migrations; defaults to the two above |
 | `RESEND_API_KEY` | Email delivery API credential |
 | `RESEND_FROM_EMAIL` | Sender address used for registration messages |
 | `FRONTEND_URL` | Frontend origin used in activation links; defaults to the local frontend origin |
@@ -39,7 +39,7 @@ The backend reads these names from its process environment (and may import a loc
 
 The frontend server uses `BACKEND_API_URL` to reach Spring Boot. `NEXT_PUBLIC_CONTACT_EMAIL` (optional, read at build time) is the public address shown on the Contact page. Do not put database or email credentials in `NEXT_PUBLIC_*` variables. Keep local environment files out of Git and do not include secret values in logs or support reports.
 
-The datasource and Flyway use the same `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` settings. Flyway is enabled by the current backend configuration, so starting Spring Boot can apply pending migrations. Confirm the database identity and pending migration set before starting against any shared database. Never point a local run at the staging project by accident.
+Flyway uses `DB_URL` with its own credentials when they are set. It is enabled by the current backend configuration, so starting Spring Boot can apply pending migrations. Confirm the database identity and pending migration set before starting against any shared database. Never point a local run at the staging project by accident.
 
 ## Run locally
 
@@ -84,7 +84,7 @@ Resources and term examinations are published to all students, to one batch, or 
 
 ## Database and migrations
 
-Flyway migration files are in `backend/src/main/resources/db/migration/`. V1–V8 are the existing schema history; V9 created legacy attendance tables that are retained but no longer used by the application; V10 adds audience targeting. Do not edit migrations already applied to a database. Add a new versioned migration for a necessary schema change only after checking migration history and schema compatibility. Do not run the legacy SQL under `supabase/migrations/` against the Flyway-managed database.
+Flyway migration files are in `backend/src/main/resources/db/migration/`. V1–V8 are the existing schema history; V9 created legacy attendance tables that are retained but no longer used by the application; V10 adds audience targeting and V11 restricts database access (see [docs/DATABASE_SECURITY_ROLLOUT.md](docs/DATABASE_SECURITY_ROLLOUT.md)). Do not edit migrations already applied to a database. Add a new versioned migration for a necessary schema change only after checking migration history and schema compatibility. Do not run the legacy SQL under `supabase/migrations/` against the Flyway-managed database.
 
 ## Verification
 
@@ -113,6 +113,12 @@ tests in `e2e/` against the whole stack with a stand-in email server. The browse
 registration to activation, sign-in and recovery, the admin and student workflows, access control,
 accessibility (axe) and phone, tablet and desktop widths.
 
+## More documentation
+
+- [Architecture, database and API](docs/ARCHITECTURE.md)
+- [Admin and student guide](docs/USER_GUIDE.md)
+- [Database security](docs/DATABASE_SECURITY_ROLLOUT.md), with read-only checks in `scripts/verify_database.sql`
+
 ## Deployment and status
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **V1 is not yet cleared for production:** complete the
@@ -126,3 +132,5 @@ go-live checklist there first.
 - Registration tells the applicant when an email address or NIC is already registered.
 - Resource files are hosted externally and follow the provider's sharing settings.
 - Fonts load from Google Fonts.
+- A cancelled booking does not record whether the student or an examination cancellation caused it, or when.
+- A failed approval email is only logged; re-send it from the student's record.

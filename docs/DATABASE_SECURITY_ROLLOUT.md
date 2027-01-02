@@ -21,12 +21,17 @@ The migration `V11__secure_public_api_access.sql` is designed to:
 The migration does not delete, truncate, rewrite, or copy application rows.
 It does not alter Supabase Auth or Storage schemas.
 
-## Important: do not apply until preflight is complete
+## Before applying to an existing database
 
-The production database currently has V1-V9 applied and V10 pending. V11 must
-be applied after V10 by Flyway. Do not run V11 manually or start the backend
-against the production database until the migration sequence, backup, and
-runtime credentials have been reviewed.
+Check what is already applied; do not rely on this document for the state of any database. Run
+`scripts/verify_database.sql` (read-only) or `flyway info` and `flyway validate`. Do not edit V10 or
+V11 once either is recorded in a history table, and do not run V11 by hand.
+
+V11 alters `flyway_schema_history`. Keep `spring.flyway.postgresql.transactional-lock=false`;
+without it the application hangs on startup while applying V11.
+
+V11 expects the migration account to be `postgres`. If `pathfinder_runtime` already exists on a
+server where that account is not a superuser, check V11's `ALTER ROLE` on staging first.
 
 ## Rollout sequence
 
