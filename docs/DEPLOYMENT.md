@@ -36,7 +36,8 @@ java -jar target/*.jar
 | Variable | Value |
 | --- | --- |
 | `SPRING_PROFILES_ACTIVE` | `prod` (secure session cookie, graceful shutdown, small pool) |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | See Supabase below |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | See Supabase below; the application account |
+| `FLYWAY_DB_USERNAME`, `FLYWAY_DB_PASSWORD` | Migration account, if different |
 | `DB_POOL_SIZE` | Optional, default 5 |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | See email below |
 | `FRONTEND_URL` | Public HTTPS URL of the frontend, used in emailed links |
@@ -73,8 +74,9 @@ large intakes in batches or upgrade. A failed approval email can be re-sent from
 ## 6. Migrations and backups
 
 Flyway runs **every time the backend starts**, including a local start whose `backend/.env` points at
-a real database. This release adds `V9__class_attendance.sql` and `V10__audience_targeting.sql`: back up first, and
-start against staging before the main database. V10 adds audience columns, keeps existing records
+a real database. This release includes `V9__class_attendance.sql`, `V10__audience_targeting.sql` and
+`V11__secure_public_api_access.sql`: back up first, and start against staging before the main database.
+V10 adds audience columns, keeps existing records
 visible to the same students, and replaces the monthly-assessment uniqueness rule with one that
 allows the same number for different batches.
 
@@ -107,6 +109,22 @@ Sessions and rate-limit counters live in the backend's memory:
 
 To run more than one instance, move sessions and counters to a shared store (for example Spring
 Session with Redis) first. Admin lists are not paginated; review this beyond a few hundred students.
+
+## 9. Free-plan limits and capacity
+
+Checked 2 January 2027; confirm on the providers' pricing pages.
+
+| Service | Free limit | What happens |
+| --- | --- | --- |
+| Supabase | 500 MB database, 5 GB egress, 2 active projects | Plan usage must be reduced or the plan upgraded |
+| Supabase | Paused after 1 week of inactivity | PathFinder is unavailable until the project is restored, for example after a holiday |
+| Supabase | No automatic backups | Schedule your own `pg_dump` (section 6) |
+| Resend | 100 emails a day, 3,000 a month | Further sends fail with HTTP 429 and are not retried; re-send activation from the student's record, and ask reset users to try again |
+
+Storage estimate: 1,000 synthetic students with three subjects, 72 monthly marks, six bookings and
+six results each added about 23 MB, indexes included, on PostgreSQL 16. Database size is therefore
+unlikely to be the first limit. This is not a load test: concurrent users have not been measured,
+and unpaginated admin lists and the single backend instance are likely to matter sooner.
 
 ## 9. Go-live checklist
 

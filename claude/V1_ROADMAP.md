@@ -1,5 +1,9 @@
 # PathFinder V1 roadmap (1 January 2027)
 
+> **Out of date in places (2 January 2027):** class attendance has been removed, audience targeting is done and
+> migrations now run to V11. See `README.md` and `docs/` for the current state.
+
+
 Work is on `claude/v1-features`, which contains all of draft pull request #6 (`claude/v1-completion`).
 Nothing is merged or deployed.
 

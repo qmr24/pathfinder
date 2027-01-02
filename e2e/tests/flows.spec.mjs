@@ -191,6 +191,32 @@ test("students book a seat, cancel it and book again", async () => {
   await expect(admin.getByRole("heading", { name: "Seat bookings (1)" })).toBeVisible();
 });
 
+test("a cancelled examination stays visible to the students who booked it", async () => {
+  await section("examinations");
+  await admin.getByLabel("Examination title").fill("Paper to cancel");
+  await admin.getByLabel("Examination date").fill("2099-04-01");
+  await admin.getByLabel("Start time").fill("09:00");
+  await admin.getByLabel("End time").fill("11:00");
+  await admin.getByLabel("Venue").fill("Room 2");
+  await admin.getByRole("button", { name: "Create examination" }).click();
+  await expect(admin.getByRole("status").filter({ hasText: "created as a draft" })).toBeVisible();
+  await admin.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(admin.getByRole("status").filter({ hasText: "status updated" })).toBeVisible();
+
+  await annPage.goto("/student/dashboard");
+  await annPage.getByRole("button", { name: "Enrol in examination Paper to cancel" }).click();
+  await expect(annPage.getByRole("status").filter({ hasText: "Seat booked" })).toBeVisible();
+
+  await admin.getByRole("button", { name: "Cancel examination" }).click();
+  await expect(admin.getByRole("heading", { name: "Seat bookings (0)" })).toBeVisible();
+
+  await annPage.reload();
+  await expect(annPage.getByText("This examination was cancelled.")).toBeVisible();
+  await expect(annPage.getByText("Booking status: Examination cancelled")).toBeVisible();
+  await expect(annPage.getByRole("button", { name: "Enrol in examination Paper to cancel" })).toHaveCount(0);
+  await expect(annPage.getByRole("button", { name: "Cancel booking for Paper to cancel" })).toHaveCount(0);
+});
+
 test("only visitors are offered the application form", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Apply" })).toBeVisible();
