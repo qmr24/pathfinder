@@ -21,9 +21,41 @@ import static org.mockito.Mockito.*;
 class AdminExaminationServiceTest {
     @Mock private ExaminationRepository examinationRepository;
     @Mock private UserRepository userRepository;
+    @Mock private com.pathfinder.backend.academic.examination.repository.ExaminationResultRepository resultRepository;
     @Mock private com.pathfinder.backend.academic.examination.repository.ExamBookingRepository examBookingRepository;
     @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
     @InjectMocks private AdminExaminationService service;
+
+    @Test
+    void cancellingExaminationCancelsBookedSeatsAndPreservesRecordedAttendance() {
+        User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
+        User bookedStudent = new User("booked@example.com", "STUDENT", "ACTIVE");
+        User attendedStudent = new User("attended@example.com", "STUDENT", "ACTIVE");
+        ReflectionTestUtils.setField(admin, "id", java.util.UUID.randomUUID());
+
+        Examination exam = new Examination("Term 1", null, OffsetDateTime.now().plusDays(2),
+                OffsetDateTime.now().plusDays(2).plusHours(3), "School", 30, 100, admin);
+        ReflectionTestUtils.setField(exam, "id", java.util.UUID.randomUUID());
+        exam.changeStatus("PUBLISHED");
+
+        com.pathfinder.backend.academic.examination.entity.ExamBooking booked =
+                new com.pathfinder.backend.academic.examination.entity.ExamBooking(exam, bookedStudent);
+        com.pathfinder.backend.academic.examination.entity.ExamBooking attended =
+                new com.pathfinder.backend.academic.examination.entity.ExamBooking(exam, attendedStudent);
+        attended.changeStatus("ATTENDED");
+
+        when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
+        when(examinationRepository.findByIdForUpdate(exam.getId())).thenReturn(Optional.of(exam));
+        when(resultRepository.findAllByExaminationId(exam.getId())).thenReturn(java.util.List.of());
+        when(examBookingRepository.findAllByExaminationIdOrderByBookedAtAsc(exam.getId()))
+                .thenReturn(java.util.List.of(booked, attended));
+
+        Examination cancelled = service.changeStatus("admin@example.com", exam.getId(), "CANCELLED");
+
+        assertEquals("CANCELLED", cancelled.getStatus());
+        assertEquals("CANCELLED", booked.getStatus());
+        assertEquals("ATTENDED", attended.getStatus());
+    }
 
     @Test
     void permitsCreatingHistoricalExaminations() {
