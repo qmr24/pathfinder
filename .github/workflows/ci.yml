@@ -86,6 +86,7 @@ jobs:
       ADMIN_PASSWORD: e2e-admin-password
       RESEND_API_KEY: unused
       RESEND_FROM_EMAIL: no-reply@e2e.invalid
+      CONTACT_RECIPIENT_EMAIL: team@e2e.invalid
       RESEND_API_URL: http://127.0.0.1:8025/emails
       FRONTEND_URL: http://localhost:3000
       BACKEND_API_URL: http://localhost:8080

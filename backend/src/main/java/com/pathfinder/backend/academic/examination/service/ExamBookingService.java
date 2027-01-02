@@ -6,6 +6,7 @@ import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.repository.ExamBookingRepository;
 import com.pathfinder.backend.academic.examination.repository.ExaminationRepository;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
+import com.pathfinder.backend.student.entity.StudentProfile;
 import com.pathfinder.backend.student.repository.StudentProfileRepository;
 import com.pathfinder.backend.user.entity.User;
 import com.pathfinder.backend.user.repository.UserRepository;
@@ -18,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -49,8 +51,9 @@ public class ExamBookingService {
             boolean bookingOpen, String bookingStatus,
             String subjectCode, String subjectName) {}
 
+    /** One seat, with what an administrator needs to tell students apart. */
     public record Booking(UUID id, String studentEmail, String studentName, String status,
-            OffsetDateTime bookedAt) {}
+            OffsetDateTime bookedAt, String nic, String school, Short alExamYear) {}
 
     /**
      * Upcoming published examinations meant for this student, and every examination they have
@@ -174,10 +177,13 @@ public class ExamBookingService {
 
     private Booking view(ExamBooking booking) {
         User student = booking.getStudent();
-        String name = profiles.findByUserId(student.getId())
-                .map(profile -> profile.getFirstName() + " " + profile.getLastName())
+        Optional<StudentProfile> profile = profiles.findByUserId(student.getId());
+        String name = profile.map(found -> found.getFirstName() + " " + found.getLastName())
                 .orElse(student.getEmail());
-        return new Booking(booking.getId(), student.getEmail(), name, booking.getStatus(), booking.getBookedAt());
+        return new Booking(booking.getId(), student.getEmail(), name, booking.getStatus(), booking.getBookedAt(),
+                profile.map(StudentProfile::getNic).orElse(null),
+                profile.map(StudentProfile::getSchool).orElse(null),
+                profile.map(StudentProfile::getAlExamYear).orElse(null));
     }
 
     private User requireStudent(String email) {

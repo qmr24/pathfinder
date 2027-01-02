@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { send } from "@/lib/client/api";
-import { LoadState, Notice, primaryButton, secondaryButton, useAction, useLoad } from "@/components/ui";
+import { LoadState, matches, Notice, primaryButton, SearchBox, secondaryButton, sectionClass, useAction, useLoad } from "@/components/ui";
 
 type Application = {
   studentId: string; email: string; firstName: string; lastName: string;
@@ -13,6 +14,8 @@ type Application = {
 export default function AdminRegistrationReview() {
   const { data, error, loading, reload } = useLoad<Application[]>("/api/admin/registrations/pending");
   const { busy, feedback, run } = useAction();
+  const [query, setQuery] = useState("");
+  const shown = data?.filter((item) => matches(query, item.firstName, item.lastName, item.email, item.nic, item.school)) ?? [];
 
   function review(application: Application, decision: "APPROVED" | "REJECTED") {
     const verb = decision === "APPROVED" ? "Approve" : "Reject";
@@ -24,13 +27,14 @@ export default function AdminRegistrationReview() {
     });
   }
 
-  return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+  return <section className={sectionClass}>
     <h2 className="text-lg font-semibold text-navy-900">Pending student applications</h2>
+    <div className="mt-3"><SearchBox label="Search applications" value={query} onChange={setQuery} placeholder="Search by name, email, NIC or school" /></div>
     <Notice feedback={feedback} />
     <LoadState loading={loading} error={error} onRetry={reload} what="applications" />
-    {data?.length === 0 && <p className="py-4 text-sm text-gray-600">No pending applications.</p>}
+    {data && shown.length === 0 && <p className="py-4 text-sm text-slate-600">{data.length === 0 ? "No pending applications." : "No applications match."}</p>}
     <div className="mt-4 divide-y divide-gray-100">
-      {data?.map((application) => <article key={application.studentId} className="py-4">
+      {shown.map((application) => <article key={application.studentId} className="py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 break-words">
             <h3 className="font-medium text-navy-900">{application.firstName} {application.lastName}</h3>

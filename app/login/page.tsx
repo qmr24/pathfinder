@@ -1,33 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import AuthCard from "@/components/AuthCard";
 import PasswordInput from "@/components/PasswordInput";
-
-type AuthUser = {
-  id: string;
-  email: string;
-  role: "ADMIN" | "STUDENT";
-};
+import { dashboardFor, SessionUser as AuthUser, useSession } from "@/components/Session";
 
 type CsrfResponse = {
   token?: string;
   headerName?: string;
 };
 
-function dashboardFor(role: string) {
-  if (role === "ADMIN") return "/admin/dashboard";
-  if (role === "STUDENT") return "/student/dashboard";
-  return "/";
-}
-
 export default function LoginPage() {
   const router = useRouter();
+  const { user: signedIn } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Someone who is already signed in has no use for this form.
+  useEffect(() => {
+    if (signedIn) router.replace(dashboardFor(signedIn.role));
+  }, [signedIn, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,22 +84,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex-1 bg-gray-50 px-6 py-16">
-      <div className="mx-auto max-w-md">
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-          <div className="mb-8 text-center">
-            <Link href="/" className="font-display text-3xl text-navy-900">
-              Pathfinder
-            </Link>
-            <h1 className="mt-5 text-2xl font-semibold text-navy-900">Welcome back</h1>
-            <p className="mt-2 text-sm text-gray-600">
-              Sign in to access your Pathfinder account.
-            </p>
-          </div>
-
+    <AuthCard title="Welcome back" intro="Sign in to your ELEV8 Circle account.">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">
+              <label htmlFor="email" className="block text-sm font-medium text-slate-800">
                 Email address
               </label>
               <input
@@ -113,13 +97,13 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-navy-700 focus:ring-2 focus:ring-navy-100"
+                className="control"
                 placeholder="you@example.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
+              <label htmlFor="password" className="block text-sm font-medium text-slate-800">
                 Password
               </label>
               <PasswordInput
@@ -128,7 +112,7 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-navy-700 focus:ring-2 focus:ring-navy-100"
+                className="control"
                 placeholder="Enter your password"
               />
             </div>
@@ -142,24 +126,20 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-navy-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-primary w-full py-3"
             >
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 
           <p className="mt-4 text-center text-sm">
-            <Link href="/forgot-password" className="font-medium text-navy-900 underline">Forgot your password?</Link>
+            <Link href="/forgot-password" className="font-medium text-navy-800 underline">Forgot your password?</Link>
           </p>
 
-          <p className="mt-6 text-center text-sm text-gray-600">
+          <p className="mt-4 text-center text-sm text-slate-600">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="font-medium text-navy-900 hover:text-gold-600">
-              Apply here
-            </Link>
+            <Link href="/register" className="font-medium text-navy-800 underline">Apply here</Link>
           </p>
-        </div>
-      </div>
-    </div>
+    </AuthCard>
   );
 }

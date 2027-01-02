@@ -3,12 +3,31 @@
 import { cloneElement, ReactElement, ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { getJson, messageOf } from "@/lib/client/api";
 
-export const inputClass = "mt-1 w-full rounded border border-gray-400 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 disabled:bg-gray-100";
-export const labelClass = "block text-sm font-medium text-gray-800";
-export const sectionClass = "mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6";
-export const primaryButton = "rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white hover:bg-navy-900 disabled:opacity-50";
-export const secondaryButton = "rounded border border-gray-300 px-3 py-2 text-sm font-medium text-navy-800 hover:bg-gray-50 disabled:opacity-50";
-export const dangerButton = "rounded border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50";
+export const inputClass = "control";
+export const labelClass = "block text-sm font-medium text-slate-800";
+export const sectionClass = "card mt-6";
+export const primaryButton = "btn-primary";
+export const secondaryButton = "btn-secondary";
+export const dangerButton = "btn-danger";
+
+const tones = {
+  blue: "bg-navy-100 text-navy-800",
+  green: "bg-green-100 text-green-900",
+  amber: "bg-amber-100 text-amber-900",
+  red: "bg-red-100 text-red-800",
+  grey: "bg-slate-100 text-slate-700",
+};
+export function Badge({ tone = "blue", children }: { tone?: keyof typeof tones; children: ReactNode }) {
+  return <span className={`badge ${tones[tone]}`}>{children}</span>;
+}
+
+export function StatCard({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+  return <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+    <p className="text-sm text-slate-600">{label}</p>
+    <p className="mt-1 text-2xl font-semibold text-navy-900">{value}</p>
+    {hint && <p className="mt-1 text-xs text-slate-600">{hint}</p>}
+  </div>;
+}
 
 /** Loads JSON and keeps track of the loading and failure states. */
 export function useLoad<T>(url: string | null) {
@@ -94,3 +113,11 @@ export function Field({ label, hint, className = "", children }: { label: string
 export function RequiredNote() {
   return <p className="mt-2 text-sm text-gray-600">Fields marked <span className="font-bold text-red-700">*</span> are required.</p>;
 }
+
+export function SearchBox({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (value: string) => void; placeholder: string }) {
+  return <input type="search" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} maxLength={100} className="control sm:max-w-sm" />;
+}
+
+/** Case-insensitive "does any of these contain the search text". */
+export const matches = (query: string, ...values: (string | null | undefined)[]) =>
+  values.join(" ").toLowerCase().includes(query.trim().toLowerCase());

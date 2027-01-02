@@ -1,89 +1,92 @@
 import Link from "next/link";
+import AuthActions from "@/components/AuthActions";
+import { BellIcon, BookIcon, CalendarIcon, ChartIcon, ShieldIcon, UsersIcon } from "@/components/Icons";
+import { DESCRIPTION, LOGO_PATH, ORGANISATION_NAME, TAGLINE } from "@/lib/site-config";
+
+const features = [
+  [CalendarIcon, "Examination enrolment", "See upcoming examinations, check the date, time and venue, and book your seat online."],
+  [ChartIcon, "Published results", "View your own marks and grades as soon as they are published."],
+  [BookIcon, "Learning resources", "Notes, past papers, model papers and revision material shared for your batch and subjects."],
+  [BellIcon, "Announcements", "Notices from the organisation appear on your dashboard."],
+] as const;
+
+const steps = [
+  ["Apply", "Fill in the registration form with your details."],
+  ["Approval", "An administrator reviews your application."],
+  ["Activate", "Use the link in your email to create a password."],
+  ["Sign in", "Open your dashboard and choose your subjects."],
+];
 
 export default function HomePage() {
   return (
     <div>
-      {/* Hero */}
-      <section className="bg-navy-900 text-white py-24 px-6">
-        <div className="max-w-3xl mx-auto text-center">
-          <p className="text-gold-400 text-sm font-medium tracking-widest uppercase mb-4">
-            Sri Lankan G.C.E. A/L Commerce
-          </p>
-          <h1 className="font-display text-5xl md:text-6xl leading-tight mb-6">
-            Your results.<br />Your resources.
-          </h1>
-          <p className="text-navy-300 text-lg mb-10 max-w-xl mx-auto">
-            Sign in securely to view your own published monthly assessment
-            and term examination results, resources, and announcements.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/login"
-              className="bg-gold-500 hover:bg-gold-600 text-navy-900 font-semibold px-8 py-3 rounded transition-colors"
-            >
-              Student sign in
-            </Link>
-            <Link
-              href="/resources"
-              className="border border-navy-500 hover:border-white text-white px-8 py-3 rounded transition-colors"
-            >
-              Browse resources
-            </Link>
+      <section className="border-b border-slate-200 bg-white">
+        <div className="page grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.25fr_1fr]">
+          <div>
+            <p className="eyebrow">{ORGANISATION_NAME}</p>
+            <h1 className="mt-3 font-display text-4xl leading-tight text-navy-900 sm:text-5xl lg:text-6xl">{TAGLINE}</h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-700">{DESCRIPTION}</p>
+            <div className="mt-8"><AuthActions /></div>
           </div>
+          <img src={LOGO_PATH} alt={`${ORGANISATION_NAME} logo`} width={640} height={640} className="mx-auto w-64 max-w-full sm:w-80 lg:w-full lg:max-w-sm" />
         </div>
       </section>
 
-      {/* Quick info cards */}
-      <section className="py-20 px-6 bg-white">
-        <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-8">
-          <div className="border border-gray-100 rounded-lg p-8">
-            <div className="w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center mb-5">
-              <svg className="w-5 h-5 text-navy-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-lg mb-2">Monthly Assessments</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              Two assessments per month per subject. Track your performance across Accounting, Economics, ICT and Business Studies.
-            </p>
-          </div>
-
-          <div className="border border-gray-100 rounded-lg p-8">
-            <div className="w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center mb-5">
-              <svg className="w-5 h-5 text-navy-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-lg mb-2">Term Examinations</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              View your term exam results across all 4 terms. See grades and subject-wise breakdowns at a glance.
-            </p>
-          </div>
-
-          <div className="border border-gray-100 rounded-lg p-8">
-            <div className="w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center mb-5">
-              <svg className="w-5 h-5 text-navy-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-lg mb-2">Study Resources</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              Free access to notes, past papers, model papers and revision materials for all subjects.
-            </p>
-          </div>
+      <section className="page py-14" aria-labelledby="features">
+        <p className="eyebrow">What you get</p>
+        <h2 id="features" className="mt-2 font-display text-3xl text-navy-900">Your studies in one place</h2>
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map(([Glyph, title, text]) => <article key={title} className="card">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-50 text-navy-800"><Glyph /></span>
+            <h3 className="mt-4 font-semibold text-navy-900">{title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+          </article>)}
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="bg-navy-50 py-16 px-6 text-center">
-        <h2 className="font-display text-3xl text-navy-900 mb-3">Ready to check your results?</h2>
-        <p className="text-gray-600 mb-8">Sign in to securely view results linked to your student account.</p>
-        <Link
-          href="/login"
-          className="bg-navy-800 hover:bg-navy-900 text-white font-semibold px-8 py-3 rounded transition-colors"
-        >
-          Sign in to your account
-        </Link>
+      <section className="page grid gap-5 pb-14 lg:grid-cols-2">
+        <article className="card">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-800 text-white"><UsersIcon /></span>
+          <h2 className="mt-4 font-display text-2xl text-navy-900">Student management</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-700">Each student has one reviewed account. Registration, approval, activation and subject enrolment are handled online.</p>
+          <ul className="mt-4 space-y-2 text-sm text-slate-700">
+            {["Applications reviewed by an administrator", "Subject enrolments you can manage yourself", "Password reset by email"].map((item) =>
+              <li key={item} className="flex gap-2"><span className="text-navy-700"><ShieldIcon className="h-5 w-5" /></span>{item}</li>)}
+          </ul>
+        </article>
+        <article className="card">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-800 text-white"><ChartIcon /></span>
+          <h2 className="mt-4 font-display text-2xl text-navy-900">Academic information</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-700">Examinations, bookings and results sit together, so you always know what is coming and how you did.</p>
+          <ul className="mt-4 space-y-2 text-sm text-slate-700">
+            {["Examinations for your batch and subjects", "A record of every booking you make", "Marks visible only to you, after publication"].map((item) =>
+              <li key={item} className="flex gap-2"><span className="text-navy-700"><ShieldIcon className="h-5 w-5" /></span>{item}</li>)}
+          </ul>
+        </article>
+      </section>
+
+      <section className="border-y border-slate-200 bg-white" aria-labelledby="join">
+        <div className="page py-14">
+          <p className="eyebrow">Getting started</p>
+          <h2 id="join" className="mt-2 font-display text-3xl text-navy-900">How to join</h2>
+          <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map(([title, text], index) => <li key={title} className="border-t-4 border-navy-800 pt-4">
+              <p className="text-sm font-semibold text-navy-700">Step {index + 1}</p>
+              <h3 className="mt-1 font-semibold text-navy-900">{title}</h3>
+              <p className="mt-1 text-sm text-slate-600">{text}</p>
+            </li>)}
+          </ol>
+        </div>
+      </section>
+
+      <section className="on-dark bg-navy-800 text-white">
+        <div className="page flex flex-col items-start justify-between gap-6 py-12 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="font-display text-3xl">Join the circle</h2>
+            <p className="mt-2 text-navy-100">Apply for a student account, or <Link href="/contact" className="font-semibold underline">send us a question</Link>.</p>
+          </div>
+          <AuthActions dark />
+        </div>
       </section>
     </div>
   );

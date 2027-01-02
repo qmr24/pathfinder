@@ -21,7 +21,7 @@ export async function getJson<T>(url: string): Promise<T> {
   try {
     response = await fetch(url, { cache: "no-store" });
   } catch {
-    throw new Error("Unable to reach PathFinder. Check your connection and try again.");
+    throw new Error("Unable to reach ELEV8 Circle. Check your connection and try again.");
   }
   if (response.status === 401) throw new Error("Your session has ended. Please sign in again.");
   const result = await response.json().catch(() => null);

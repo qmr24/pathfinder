@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,7 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Who sees what: three batches, two subjects, and resources, examinations and assessments. */
+/** Who sees what: three batches, two subjects, and resources and examinations. */
 class AudiencePostgresIT extends PostgresIT {
 
     private UUID accounting;
@@ -48,9 +47,6 @@ class AudiencePostgresIT extends PostgresIT {
         jdbc.update("delete from exam_bookings where examination_id in "
                 + "(select id from examinations where title like 'IT %')");
         jdbc.update("delete from examinations where title like 'IT %'");
-        jdbc.update("delete from monthly_marks where assessment_id in "
-                + "(select id from monthly_assessments where title like 'IT %')");
-        jdbc.update("delete from monthly_assessments where title like 'IT %'");
         jdbc.update("delete from student_subjects where subject_id in (?, ?)", accounting, business);
         jdbc.update("delete from subjects where id in (?, ?)", accounting, business);
     }
@@ -165,39 +161,9 @@ class AudiencePostgresIT extends PostgresIT {
     }
 
     @Test
-    void assessmentsAndMarksFollowTheAudience() throws Exception {
-        LocalDate date = LocalDate.now().plusMonths(2);
-        String template = """
-                {"subjectId":"%s","title":"%s","year":%d,"month":%d,"assessmentNumber":1,"maxMarks":50,
-                 "assessmentDate":"%s","audience":"SUBJECT_BATCH","batchYear":%d}""";
-        String first = create("/api/admin/assessments", template.formatted(accounting, "IT monthly 2025",
-                date.getYear(), date.getMonthValue(), date, 2025));
-        // Another batch may have the same number; the same batch may not.
-        create("/api/admin/assessments", template.formatted(accounting, "IT monthly 2026",
-                date.getYear(), date.getMonthValue(), date, 2026));
-        send(post("/api/admin/assessments"), admin, template.formatted(accounting, "IT duplicate",
-                date.getYear(), date.getMonthValue(), date, 2025)).andExpect(status().isBadRequest());
-
-        String url = "/api/student/assessments";
-        assertEquals(List.of("IT monthly 2025"), titles(acc2025, url));
-        assertEquals(List.of("IT monthly 2026"), titles(acc2026, url));
-        assertEquals(List.of(), titles(acc2027, url));
-        assertEquals(List.of(), titles(bus2025, url));
-
-        String marks = "/api/admin/assessments/" + first + "/marks";
-        mvc.perform(get(marks).session(admin)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
-        send(put(marks + "/" + acc2026.profileId()), admin, "{\"marksObtained\":10}")
-                .andExpect(status().isBadRequest());
-        send(put(marks + "/" + acc2025.profileId()), admin, "{\"marksObtained\":40}")
-                .andExpect(status().isOk());
-
-        String update = "/api/admin/assessments/" + first;
-        send(put(update), admin, "{\"title\":\"IT monthly 2025\",\"maxMarks\":30}")
-                .andExpect(status().isBadRequest());
-        send(put(update), admin, "{\"title\":\"IT monthly 2025\",\"maxMarks\":50,"
-                + "\"audience\":\"SUBJECT_BATCH\",\"batchYear\":2027}").andExpect(status().isBadRequest());
-        send(put(update), admin, "{\"title\":\"IT renamed\",\"maxMarks\":60}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.batchYear").value(2025));
+    void theAssessmentEndpointsAreGone() throws Exception {
+        mvc.perform(get("/api/admin/assessments").session(admin)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/student/assessments").session(login(acc2025.email(), PASSWORD)))
+                .andExpect(status().isNotFound());
     }
 }

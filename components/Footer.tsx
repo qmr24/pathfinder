@@ -1,22 +1,48 @@
+"use client";
+
 import Link from "next/link";
+import ContactDetails from "@/components/ContactDetails";
+import { dashboardFor, useSession } from "@/components/Session";
+import SocialLinks from "@/components/SocialLinks";
+import { DESCRIPTION, LOGO_PATH, ORGANISATION_NAME, TAGLINE } from "@/lib/site-config";
 
 export default function Footer() {
+  const { user, checked } = useSession();
+  const links = [
+    ["/", "Home"], ["/about", "About"], ["/contact", "Contact"],
+    ...(!checked ? [] : user ? [[dashboardFor(user.role), user.role === "ADMIN" ? "Admin Dashboard" : "Student Dashboard"]] : [["/login", "Login"], ["/register", "Register"]]),
+  ];
+
   return (
-    <footer className="bg-navy-900 text-navy-300 mt-auto">
-      <div className="max-w-5xl mx-auto px-6 py-10 flex flex-col md:flex-row justify-between gap-6">
+    <footer className="on-dark mt-auto bg-navy-900 text-navy-100">
+      <div className="page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1fr_1.2fr]">
         <div>
-          <p className="font-display text-white text-lg mb-1">Pathfinder</p>
-          <p className="text-sm">A/L Results & Study Resources</p>
+          <div className="flex items-center gap-3">
+            <img src={LOGO_PATH} alt={`${ORGANISATION_NAME} logo`} width={72} height={72} className="h-[4.5rem] w-[4.5rem] rounded-full bg-white" />
+            <div>
+              <p className="font-display text-xl text-white">{ORGANISATION_NAME}</p>
+              <p className="text-xs text-navy-200">{TAGLINE}</p>
+            </div>
+          </div>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed">{DESCRIPTION}</p>
         </div>
-        <div className="flex gap-8 text-sm">
-          <Link href="/marks"     className="hover:text-white transition-colors">Check Marks</Link>
-          <Link href="/resources" className="hover:text-white transition-colors">Resources</Link>
-          <Link href="/about"     className="hover:text-white transition-colors">About</Link>
-          <Link href="/contact"   className="hover:text-white transition-colors">Contact</Link>
+        <nav aria-label="Footer">
+          <h2 className="text-sm font-semibold text-white">Quick links</h2>
+          <ul className="mt-3 space-y-1 text-sm">
+            {links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1 hover:text-white hover:underline">{label}</Link></li>)}
+          </ul>
+        </nav>
+        <div>
+          <h2 className="mb-3 text-sm font-semibold text-white">Contact</h2>
+          <ContactDetails dark />
+        </div>
+        <div>
+          <h2 className="mb-3 text-sm font-semibold text-white">Follow us</h2>
+          <SocialLinks dark />
         </div>
       </div>
-      <div className="border-t border-navy-800 text-center py-4 text-xs text-navy-300">
-        © {new Date().getFullYear()} Pathfinder. All rights reserved.
+      <div className="border-t border-white/10">
+        <p className="page py-4 text-xs text-navy-200">© {new Date().getFullYear()} {ORGANISATION_NAME}. All rights reserved.</p>
       </div>
     </footer>
   );

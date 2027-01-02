@@ -28,6 +28,7 @@ class AdminExaminationResultServiceTest {
     @Mock private ExaminationRepository examinationRepository;
     @Mock private ExaminationResultRepository resultRepository;
     @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
+    @Mock private com.pathfinder.backend.academic.examination.repository.ExamBookingRepository bookingRepository;
     @InjectMocks private AdminExaminationResultService service;
 
     @Test
@@ -74,6 +75,34 @@ class AdminExaminationResultServiceTest {
         assertEquals(new BigDecimal("82.50"), result.getMarksObtained());
         assertEquals("PUBLISHED", result.getStatus());
         verify(resultRepository).save(result);
+    }
+
+    @Test
+    void marksAStudentWhoHoldsASeatButLeftTheAudience() {
+        UUID examinationId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+        User student = new User("student@example.com", "STUDENT", "ACTIVE");
+        ReflectionTestUtils.setField(student, "id", studentId);
+        Examination exam = mock(Examination.class);
+        var booking = mock(com.pathfinder.backend.academic.examination.entity.ExamBooking.class);
+
+        when(userRepository.findByEmail("admin@example.com"))
+                .thenReturn(Optional.of(new User("admin@example.com", "ADMIN", "ACTIVE")));
+        when(examinationRepository.findById(examinationId)).thenReturn(Optional.of(exam));
+        when(exam.getMaxMarks()).thenReturn(100);
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(student));
+        when(studentProfileRepository.existsByUserId(studentId)).thenReturn(true);
+        when(resultRepository.findByExaminationIdAndStudentId(examinationId, studentId))
+                .thenReturn(Optional.empty());
+        when(audienceService.includes(exam, studentId)).thenReturn(false);
+        when(booking.getStatus()).thenReturn("BOOKED");
+        when(bookingRepository.findByExaminationIdAndStudentId(examinationId, studentId))
+                .thenReturn(Optional.of(booking));
+        when(resultRepository.save(any(ExaminationResult.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertDoesNotThrow(() -> service.save("admin@example.com", examinationId,
+                "student@example.com", new BigDecimal("40"), null, false));
     }
 
     @Test

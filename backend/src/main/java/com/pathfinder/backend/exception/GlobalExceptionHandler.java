@@ -69,6 +69,13 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
     }
 
+    @ExceptionHandler(ServiceNotConfiguredException.class)
+    public ResponseEntity<Map<String, Object>> handleNotConfigured(
+            ServiceNotConfiguredException exception) {
+        log.warn("A request needed a feature that is not configured");
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+    }
+
     @ExceptionHandler(TooManyAttemptsException.class)
     public ResponseEntity<Map<String, Object>> handleTooManyAttempts(
             TooManyAttemptsException exception) {

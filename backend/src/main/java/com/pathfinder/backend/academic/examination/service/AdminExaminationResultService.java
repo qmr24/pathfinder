@@ -4,6 +4,7 @@ import com.pathfinder.backend.academic.audience.AudienceService;
 import java.util.Optional;
 import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.entity.ExaminationResult;
+import com.pathfinder.backend.academic.examination.repository.ExamBookingRepository;
 import com.pathfinder.backend.academic.examination.repository.ExaminationRepository;
 import com.pathfinder.backend.academic.examination.repository.ExaminationResultRepository;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
@@ -27,6 +28,7 @@ public class AdminExaminationResultService {
     private final ExaminationResultRepository resultRepository;
 
     private final AudienceService audiences;
+    private final ExamBookingRepository bookings;
 
     public record EligibleStudent(String email, String firstName, String lastName) {}
 
@@ -34,7 +36,9 @@ public class AdminExaminationResultService {
             StudentProfileRepository studentProfileRepository,
             ExaminationRepository examinationRepository,
             ExaminationResultRepository resultRepository,
-            AudienceService audiences) {
+            AudienceService audiences,
+            ExamBookingRepository bookings) {
+        this.bookings = bookings;
         this.audiences = audiences;
         this.userRepository = userRepository;
         this.studentProfileRepository = studentProfileRepository;
@@ -73,7 +77,9 @@ public class AdminExaminationResultService {
         if (!"ACTIVE".equals(student.getAccountStatus()) && (published || existing.isEmpty())) {
             throw new IllegalArgumentException("An active student account is required.");
         }
-        if (existing.isEmpty() && !audiences.includes(exam, student.getId())) {
+        // A student holding a seat can be marked even if their batch or subjects changed since.
+        if (existing.isEmpty() && !audiences.includes(exam, student.getId())
+                && !holdsSeat(examinationId, student.getId())) {
             throw new IllegalArgumentException("This examination is not for this student.");
         }
         ExaminationResult result = existing.orElseGet(() -> new ExaminationResult(exam, student, admin,
@@ -96,6 +102,12 @@ public class AdminExaminationResultService {
                 .map(profile -> new EligibleStudent(profile.getUser().getEmail(),
                         profile.getFirstName(), profile.getLastName()))
                 .toList();
+    }
+
+    private boolean holdsSeat(UUID examinationId, UUID studentId) {
+        return bookings.findByExaminationIdAndStudentId(examinationId, studentId)
+                .filter(booking -> !"CANCELLED".equals(booking.getStatus()))
+                .isPresent();
     }
 
     private Examination requireExamination(UUID id) {

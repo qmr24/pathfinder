@@ -18,16 +18,16 @@ export default function StudentAnnouncements() {
       .finally(() => setLoading(false));
   }, []);
 
-  return <section className="mt-8 rounded-xl border border-gray-200 bg-white p-6">
-    <h2 className="text-lg font-semibold text-navy-900">Announcements</h2>
-    {loading && <p className="mt-3 text-sm text-gray-600">Loading announcements…</p>}
+  return <section className="card mt-6">
+    <h2 className="text-xl font-semibold text-navy-900">Announcements</h2>
+    {loading && <p className="mt-3 text-sm text-slate-600">Loading announcements…</p>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-    {!loading && !error && items.length === 0 && <p className="mt-3 text-sm text-gray-600">No current announcements.</p>}
-    <div className="mt-3 divide-y divide-gray-100">
+    {!loading && !error && items.length === 0 && <p className="mt-3 text-sm text-slate-600">No current announcements.</p>}
+    <div className="mt-3 divide-y divide-slate-200">
       {items.map((item) => <article key={item.id} className="py-4">
         <h3 className="font-medium text-navy-900">{item.title}</h3>
-        {item.publishedAt && <p className="mt-1 text-xs text-gray-600">{new Date(item.publishedAt).toLocaleDateString()}</p>}
-        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-600">{item.content}</p>
+        {item.publishedAt && <p className="mt-1 text-xs text-slate-600">{new Date(item.publishedAt).toLocaleDateString()}</p>}
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{item.content}</p>
       </article>)}
     </div>
   </section>;

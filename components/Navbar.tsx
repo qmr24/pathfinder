@@ -3,109 +3,32 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-
-type AuthUser = {
-  id: string;
-  email: string;
-  role: "ADMIN" | "STUDENT";
-};
-
-type CsrfResponse = {
-  token?: string;
-  headerName?: string;
-};
+import { dashboardFor, useSession } from "@/components/Session";
+import { send, messageOf } from "@/lib/client/api";
+import { LOGO_PATH, ORGANISATION_NAME } from "@/lib/site-config";
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-
+  const { user, checked, signedOut } = useSession();
   const [open, setOpen] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [checked, setChecked] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  useEffect(() => { setOpen(false); }, [pathname]);
 
-  useEffect(() => {
-    let active = true;
-
-    async function checkAuthentication() {
-      try {
-        const response = await fetch("/api/auth/me", {
-          credentials: "same-origin",
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          if (active) setUser(null);
-          return;
-        }
-
-        const result = (await response.json()) as AuthUser;
-
-        if (active) setUser(result);
-      } catch (error) {
-        console.error("Authentication check failed:", error);
-        if (active) setUser(null);
-      } finally {
-        if (active) setChecked(true);
-      }
-    }
-
-    checkAuthentication();
-
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
-
-  async function handleLogout() {
+  async function logout() {
     if (loggingOut) return;
-
     setLoggingOut(true);
     setLogoutError("");
-
     try {
-      const csrfResponse = await fetch("/api/auth/csrf", {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-
-      if (!csrfResponse.ok) {
-        throw new Error("Could not obtain the security token.");
-      }
-
-      const csrf = (await csrfResponse.json()) as CsrfResponse;
-
-      if (!csrf.token || csrf.headerName !== "X-CSRF-TOKEN") {
-        throw new Error("Invalid security token.");
-      }
-
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          [csrf.headerName]: csrf.token,
-        },
-        cache: "no-store",
-      });
-
-      if (!response.ok && response.status !== 204) {
-        throw new Error("Logout failed. Please try again.");
-      }
-
-      setUser(null);
+      await send("/api/auth/logout", "POST");
+      signedOut();
       setOpen(false);
-
       router.replace("/");
       router.refresh();
     } catch (error) {
-      console.error("Logout error:", error);
-      setLogoutError("Unable to log out. Please try again.");
+      setLogoutError(`Unable to log out. ${messageOf(error)}`);
     } finally {
       setLoggingOut(false);
     }
@@ -113,143 +36,56 @@ export default function Navbar() {
 
   const links = [
     { href: "/", label: "Home" },
-    { href: "/marks", label: "Check Marks" },
-    { href: "/resources", label: "Resources" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
-    // Only visitors apply. Waiting for the session check avoids showing it to someone signed in.
-    ...(checked && !user ? [{ href: "/register", label: "Apply" }] : []),
+    ...(user?.role === "STUDENT" ? [
+      { href: dashboardFor("STUDENT"), label: "Student Dashboard" },
+      { href: "/marks", label: "My Results" },
+      { href: "/resources", label: "Resources" },
+    ] : []),
+    ...(user?.role === "ADMIN" ? [{ href: dashboardFor("ADMIN"), label: "Admin Dashboard" }] : []),
   ];
 
-  const dashboardLink =
-    user?.role === "ADMIN"
-      ? "/admin/dashboard"
-      : user?.role === "STUDENT"
-        ? "/student/dashboard"
-        : null;
+  // Nothing is offered until the session is known, so a signed-in person never sees "Login".
+  const account = !checked ? null : user ? (
+    <button type="button" onClick={logout} disabled={loggingOut} className="btn-secondary">
+      {loggingOut ? "Logging out…" : "Logout"}
+    </button>
+  ) : (
+    <>
+      <Link href="/login" className="btn-secondary">Login</Link>
+      <Link href="/register" className="btn-primary">Apply / Register</Link>
+    </>
+  );
+
+  const linkClass = (href: string) => `rounded-lg px-3 py-2 text-sm font-medium ${pathname === href ? "bg-navy-50 text-navy-900" : "text-slate-700 hover:bg-slate-100 hover:text-navy-900"}`;
 
   return (
-    <nav aria-label="Main" className="bg-navy-900 text-white">
-      {logoutError && <p role="alert" className="bg-red-700 px-6 py-2 text-center text-sm">{logoutError}</p>}
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
-        <Link
-          href="/"
-          className="font-display text-xl tracking-tight text-gold-400"
-        >
-          Pathfinder
-        </Link>
-
-        <div className="hidden items-center gap-8 md:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={pathname === link.href ? "page" : undefined}
-              className="text-sm text-navy-200 transition-colors hover:text-white"
-            >
-              {link.label}
-            </Link>
-          ))}
-
-          {user && dashboardLink ? (
-            <>
-              <Link
-                href={dashboardLink}
-                className="text-sm font-semibold text-gold-400 hover:text-white"
-              >
-                Dashboard
-              </Link>
-              <button
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="text-sm font-semibold text-gold-400 hover:text-white disabled:opacity-60"
-              >
-                {loggingOut ? "Logging out..." : "Logout"}
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="text-sm font-semibold text-gold-400 hover:text-white"
-            >
-              Login
-            </Link>
-          )}
+    <header className="border-b border-slate-200 bg-white">
+      {logoutError && <p role="alert" className="bg-red-700 px-6 py-2 text-center text-sm text-white">{logoutError}</p>}
+      <nav aria-label="Main" className="page">
+        <div className="flex min-h-[4.5rem] items-center justify-between gap-3 py-2">
+          <Link href="/" className="flex shrink-0 items-center gap-3">
+            <img src={LOGO_PATH} alt="" width={52} height={52} className="h-[3.25rem] w-[3.25rem]" />
+            <span className="font-display text-xl text-navy-900">{ORGANISATION_NAME}</span>
+          </Link>
+          <div className="hidden flex-1 items-center justify-end gap-1 lg:flex">
+            {links.map((link) => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} className={linkClass(link.href)}>{link.label}</Link>)}
+            <div className="ml-3 flex items-center gap-2">{account}</div>
+          </div>
+          <button type="button" className="btn-secondary px-3 lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
+            <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" viewBox="0 0 24 24">
+              {open ? <path d="M6 18L18 6M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+            </svg>
+          </button>
         </div>
-
-        <button
-          className="rounded p-2 text-navy-200 hover:text-white md:hidden"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
-          aria-expanded={open}
-        >
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            {open ? (
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            ) : (
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            )}
-          </svg>
-        </button>
-      </div>
-
-      {open && (
-        <div className="flex flex-col gap-4 border-t border-navy-700 px-6 py-4 md:hidden">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={pathname === link.href ? "page" : undefined}
-              className="text-sm text-navy-200 hover:text-white"
-              onClick={() => setOpen(false)}
-            >
-              {link.label}
-            </Link>
-          ))}
-
-          {user && dashboardLink ? (
-            <>
-              <Link
-                href={dashboardLink}
-                className="text-sm font-semibold text-gold-400"
-                onClick={() => setOpen(false)}
-              >
-                Dashboard
-              </Link>
-              <button
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="text-left text-sm font-semibold text-gold-400 disabled:opacity-60"
-              >
-                {loggingOut ? "Logging out..." : "Logout"}
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="text-sm font-semibold text-gold-400"
-              onClick={() => setOpen(false)}
-            >
-              Login
-            </Link>
-          )}
-        </div>
-      )}
-    </nav>
+        {open && (
+          <div className="flex flex-col gap-1 border-t border-slate-200 py-3 lg:hidden">
+            {links.map((link) => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} className={linkClass(link.href)} onClick={() => setOpen(false)}>{link.label}</Link>)}
+            <div className="mt-2 flex flex-wrap gap-2">{account}</div>
+          </div>
+        )}
+      </nav>
+    </header>
   );
 }

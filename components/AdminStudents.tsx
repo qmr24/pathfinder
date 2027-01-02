@@ -95,15 +95,15 @@ export default function AdminStudents() {
     }
   }
 
-  return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+  return <section className="card mt-6">
     <h2 className="text-lg font-semibold text-navy-900">Student management</h2>
     <p className="mt-2 text-sm text-gray-600">Search student records and manage their subject enrolments. Account approval and activation follow the existing registration workflow.</p>
     <form onSubmit={search} className="mt-4 grid gap-3 sm:grid-cols-[1fr_12rem_auto]">
-      <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} placeholder="Search by name, email or NIC" aria-label="Search students" className="rounded border border-gray-400 px-3 py-2 text-sm" />
-      <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter account status" className="rounded border border-gray-400 px-3 py-2 text-sm">
+      <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} placeholder="Search by name, email or NIC" aria-label="Search students" className="control mt-0" />
+      <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter account status" className="control mt-0">
         <option value="">All account statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option>
       </select>
-      <button className="rounded bg-navy-800 px-4 py-2 text-sm font-medium text-white">Search</button>
+      <button className="btn-primary">Search</button>
     </form>
     {message && <p role="alert" className="mt-3 text-sm text-red-700">{message}</p>}
     {loading ? <p className="mt-4 text-sm text-gray-600">Loading students…</p> : students.length === 0 ? <p className="mt-4 text-sm text-gray-600">No students match these filters.</p> :
@@ -111,7 +111,7 @@ export default function AdminStudents() {
         {students.map((student) => <article key={student.id} className="py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h3 className="font-medium text-navy-900">{student.firstName} {student.lastName}</h3><p className="mt-1 text-sm text-gray-600">{student.email} · {student.accountStatus}</p></div>
-            <button type="button" aria-expanded={selected?.id === student.id} onClick={() => void showDetails(student)} className="rounded border border-gray-400 px-3 py-2 text-sm font-medium text-navy-800">{selected?.id === student.id ? "Hide details" : "View details and subjects"}</button>
+            <button type="button" aria-expanded={selected?.id === student.id} onClick={() => void showDetails(student)} className="btn-secondary">{selected?.id === student.id ? "Hide details" : "View details and subjects"}</button>
           </div>
           {selected?.id === student.id && <div className="mt-4 rounded-lg bg-gray-50 p-4">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -134,7 +134,7 @@ export default function AdminStudents() {
                 const active = enrollment?.active ?? false;
                 return <div key={subject.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <span>{subject.code} — {subject.name}{!subject.active && <span className="ml-2 text-sm text-gray-600">(inactive subject)</span>}</span>
-                  <button type="button" disabled={busySubject === subject.id || (!active && !subject.active)} aria-label={`${active ? "Remove enrolment in" : enrollment ? "Reactivate" : "Assign"} ${subject.code}`} onClick={() => { if (!active || window.confirm(`Remove ${selected.firstName} from ${subject.code}?`)) void setEnrolment(subject.id, !active); }} className="rounded border border-gray-400 px-3 py-2 text-sm text-navy-800 disabled:opacity-50">{busySubject === subject.id ? "Saving…" : active ? "Remove enrolment" : enrollment ? "Reactivate" : "Assign"}</button>
+                  <button type="button" disabled={busySubject === subject.id || (!active && !subject.active)} aria-label={`${active ? "Remove enrolment in" : enrollment ? "Reactivate" : "Assign"} ${subject.code}`} onClick={() => { if (!active || window.confirm(`Remove ${selected.firstName} from ${subject.code}?`)) void setEnrolment(subject.id, !active); }} className="btn-secondary">{busySubject === subject.id ? "Saving…" : active ? "Remove enrolment" : enrollment ? "Reactivate" : "Assign"}</button>
                 </div>;
               })}
               {subjects.length === 0 && <p className="py-2 text-sm text-gray-600">No subjects are available.</p>}

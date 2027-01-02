@@ -43,12 +43,12 @@ public class ResendEmailService {
     public void sendPasswordResetEmail(String recipientEmail, String resetUrl) {
         String safeUrl = HtmlUtils.htmlEscape(resetUrl);
         String html = """
-                <h2>Reset your PathFinder password</h2>
+                <h2>Reset your ELEV8 Circle password</h2>
                 <p><a href="%s">Choose a new password</a></p>
                 <p>This link expires in 30 minutes. If you did not ask for it, you can ignore this email.</p>
                 """.formatted(safeUrl);
         send(new ResendEmailRequest(fromEmail, List.of(recipientEmail),
-                "Reset your PathFinder password", html));
+                "Reset your ELEV8 Circle password", html));
     }
 
     public void sendActivationEmail(
@@ -62,20 +62,20 @@ public class ResendEmailService {
                 <!DOCTYPE html>
                 <html>
                 <body>
-                    <h2>Welcome to PathFinder!</h2>
+                    <h2>Welcome to ELEV8 Circle!</h2>
 
                     <p>Your student application has been approved.</p>
 
                     <p>
                         Please use the button below to activate
-                        your PathFinder account and create your password.
+                        your ELEV8 Circle account and create your password.
                     </p>
 
                     <p>
                         <a href="%s"
                            style="display:inline-block;
                                   padding:12px 20px;
-                                  background-color:#2563eb;
+                                  background-color:#0a2a66;
                                   color:#ffffff;
                                   text-decoration:none;
                                   border-radius:6px;">
@@ -87,7 +87,7 @@ public class ResendEmailService {
 
                     <p>If you did not expect this email, you can ignore it.</p>
 
-                    <p>PathFinder Team</p>
+                    <p>ELEV8 Circle Team</p>
                 </body>
                 </html>
                 """.formatted(safeActivationUrl);
@@ -95,14 +95,27 @@ public class ResendEmailService {
         ResendEmailRequest request = new ResendEmailRequest(
                 fromEmail,
                 List.of(recipientEmail),
-                "Your PathFinder Account Has Been Approved",
+                "Your ELEV8 Circle Account Has Been Approved",
                 html
         );
 
         send(request);
     }
 
-    private void send(ResendEmailRequest request) {
+    /** A contact form message. Everything the visitor typed is escaped before it is sent. */
+    public void sendContactMessage(String recipientEmail, String senderEmail, String senderName,
+            String subject, String message) {
+        String html = """
+                <p><strong>From:</strong> %s &lt;%s&gt;</p>
+                <p><strong>Subject:</strong> %s</p>
+                <p style="white-space:pre-wrap">%s</p>
+                """.formatted(HtmlUtils.htmlEscape(senderName), HtmlUtils.htmlEscape(senderEmail),
+                HtmlUtils.htmlEscape(subject), HtmlUtils.htmlEscape(message));
+        send(new ContactEmailRequest(fromEmail, List.of(recipientEmail), senderEmail,
+                "[Website contact] " + subject, html));
+    }
+
+    private void send(Object request) {
         restClient.post()
                 .uri("")
                 .header("Authorization", "Bearer " + apiKey)
@@ -111,6 +124,15 @@ public class ResendEmailService {
                 .retrieve()
                 .toBodilessEntity();
     }
+
+    /** Field names are those of the Resend API. */
+    private record ContactEmailRequest(
+            String from,
+            List<String> to,
+            String reply_to,
+            String subject,
+            String html
+    ) {}
 
     private record ResendEmailRequest(
             String from,

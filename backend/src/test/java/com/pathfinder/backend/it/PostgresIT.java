@@ -49,6 +49,7 @@ abstract class PostgresIT {
         registry.add("ADMIN_PASSWORD", () -> ADMIN_PASSWORD);
         registry.add("resend.api-key", () -> "unused");
         registry.add("resend.from-email", () -> "no-reply@it.invalid");
+        registry.add("pathfinder.contact-recipient-email", () -> "team@it.invalid");
     }
 
     @Autowired MockMvc mvc;

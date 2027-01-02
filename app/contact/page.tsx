@@ -1,24 +1,36 @@
-const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+import ContactDetails from "@/components/ContactDetails";
+import ContactForm from "@/components/ContactForm";
+import { WhatsAppIcon } from "@/components/Icons";
+import SocialLinks from "@/components/SocialLinks";
+import { isLink, WHATSAPP_URL } from "@/lib/site-config";
+
+export const metadata = { title: "Contact | ELEV8 Circle" };
 
 export default function ContactPage() {
   return (
-    <div className="max-w-2xl mx-auto px-6 py-16">
-      <h1 className="font-display text-4xl text-navy-900 mb-2">Contact us</h1>
-      <p className="text-gray-600 mb-10">
-        Have a question about your account, your results or a resource?
-      </p>
-      <div className="rounded-lg border border-gray-200 bg-gray-50 px-6 py-8">
-        {contactEmail ? (
-          <p className="text-sm text-gray-700">
-            Email us at{" "}
-            <a className="font-medium text-navy-900 underline" href={`mailto:${contactEmail}`}>
-              {contactEmail}
-            </a>
-            .
-          </p>
-        ) : (
-          <p className="text-sm text-gray-700">Please contact your institute administrator.</p>
-        )}
+    <div className="page py-12">
+      <p className="eyebrow">Contact</p>
+      <h1 className="mt-2 font-display text-4xl text-navy-900">Talk to us</h1>
+      <p className="mt-3 max-w-2xl text-slate-700">Questions about registering, your account, an examination or a resource? Send us a message and we will reply by email.</p>
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_1.6fr]">
+        <div className="space-y-6">
+          <section className="card">
+            <h2 className="mb-4 text-lg font-semibold text-navy-900">Contact details</h2>
+            <ContactDetails />
+          </section>
+          <section className="card">
+            <h2 className="text-lg font-semibold text-navy-900">WhatsApp</h2>
+            {isLink(WHATSAPP_URL)
+              ? <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn-primary mt-3"><WhatsAppIcon />Message us on WhatsApp</a>
+              : <p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><WhatsAppIcon />WhatsApp contact not added yet</p>}
+            <h2 className="mb-3 mt-6 text-lg font-semibold text-navy-900">Social media</h2>
+            <SocialLinks />
+          </section>
+        </div>
+        <section className="card">
+          <h2 className="text-lg font-semibold text-navy-900">Send a message</h2>
+          <ContactForm />
+        </section>
       </div>
     </div>
   );

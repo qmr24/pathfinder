@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { send } from "@/lib/client/api";
 import AudienceFields, { Audience, describeAudience, Subject, Target, targetBody } from "@/components/AudienceFields";
-import { dangerButton, Field, inputClass, LoadState, Notice, primaryButton, RequiredNote, secondaryButton, sectionClass, useAction, useLoad } from "@/components/ui";
+import { dangerButton, Field, inputClass, LoadState, matches, Notice, primaryButton, RequiredNote, SearchBox, secondaryButton, sectionClass, useAction, useLoad } from "@/components/ui";
 
 type Resource = { id: string; title: string; description: string | null; fileName: string; filePath: string; fileType: string; fileSize: number; category: string | null; published: boolean;
   audience: Audience; subjectId: string | null; subjectName: string | null; batchYear: number | null };
@@ -30,6 +30,8 @@ export default function AdminResources() {
   const [form, setForm] = useState(empty);
   const [target, setTarget] = useState<Target>(everyone);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const shown = data?.filter((item) => matches(query, item.title, item.category, item.published ? "published" : "draft", item.subjectName)) ?? [];
   const editing = data?.find((item) => item.id === editingId);
 
   const set = (name: keyof typeof empty) => (event: { target: { value: string } }) => setForm({ ...form, [name]: event.target.value });
@@ -68,12 +70,12 @@ export default function AdminResources() {
   }
 
   function remove(resource: Resource) {
-    if (!window.confirm(`Remove “${resource.title}” from PathFinder? The externally hosted file will not be deleted.`)) return;
+    if (!window.confirm(`Remove “${resource.title}” from ELEV8 Circle? The externally hosted file will not be deleted.`)) return;
     void run(async () => {
       await send(`/api/admin/resources/${resource.id}`, "DELETE");
       if (editingId === resource.id) clear();
       reload();
-      return "Resource removed from PathFinder.";
+      return "Resource removed from ELEV8 Circle.";
     });
   }
 
@@ -82,7 +84,7 @@ export default function AdminResources() {
 
   return <section className={sectionClass}>
     <h2 className="text-xl font-semibold text-navy-900">Learning resources</h2>
-    <p className="mt-2 text-sm text-gray-600">Add an HTTPS link to a file hosted elsewhere, then choose who sees it. PathFinder only shows the link to those students, but anyone who has the link can open it if the provider’s sharing settings allow.</p>
+    <p className="mt-2 text-sm text-gray-600">Add an HTTPS link to a file hosted elsewhere, then choose who sees it. ELEV8 Circle only shows the link to those students, but anyone who has the link can open it if the provider’s sharing settings allow.</p>
     <RequiredNote />
     <form onSubmit={save} className="mt-4 grid items-start gap-4 sm:grid-cols-2">
       <Field label="Resource title" className="sm:col-span-2"><input required maxLength={200} value={form.title} onChange={set("title")} placeholder="Accounting revision notes, unit 3" className={inputClass} /></Field>
@@ -105,9 +107,10 @@ export default function AdminResources() {
     </form>
     <Notice feedback={feedback} />
     <h3 className="mt-6 text-lg font-medium text-navy-900">All resources</h3>
+    <div className="mt-3"><SearchBox label="Search resources" value={query} onChange={setQuery} placeholder="Search by title, category or subject" /></div>
     <LoadState loading={loading} error={error} onRetry={reload} what="resources" />
     <ul className="mt-2 divide-y divide-gray-100">
-      {data?.map((resource) => <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+      {shown.map((resource) => <li key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
         <span className="min-w-0 break-words">
           <span className="font-medium text-navy-900">{resource.title}</span> · {resource.published ? "Published" : "Draft"}
           <span className="block text-gray-600">For: {describeAudience(resource)} · {(resource.category ?? "other").replaceAll("_", " ")}</span>
@@ -119,6 +122,7 @@ export default function AdminResources() {
         </span>
       </li>)}
     </ul>
+    {data && shown.length > 0 ? null : data && data.length > 0 ? <p className="py-3 text-sm text-slate-600">No resources match.</p> : null}
     {data?.length === 0 && <p className="py-3 text-sm text-gray-600">No resources yet. Add one with the form above.</p>}
   </section>;
 }

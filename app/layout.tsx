@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { SessionProvider } from "@/components/Session";
 
 export const metadata: Metadata = {
-  title: "Pathfinder | A/L Results & Resources",
-  description: "Check your A/L results and access study resources",
+  title: "ELEV8 Circle | Elevating minds, shaping futures",
+  description: "Enrolment, examinations, results and learning resources for G.C.E. A/L Commerce students.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -19,11 +20,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="bg-white text-gray-900 font-sans antialiased flex flex-col min-h-screen">
+      <body className="bg-slate-50 text-slate-900 font-sans antialiased flex flex-col min-h-screen">
         <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-navy-900">Skip to content</a>
-        <Navbar />
-        <main id="content" className="flex-1">{children}</main>
-        <Footer />
+        <SessionProvider>
+          <Navbar />
+          <main id="content" className="flex-1">{children}</main>
+          <Footer />
+        </SessionProvider>
       </body>
     </html>
   );

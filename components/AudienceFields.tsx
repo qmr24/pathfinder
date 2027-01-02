@@ -31,12 +31,9 @@ export function targetBody(target: Target) {
   return { audience: target.audience, subjectId: target.subjectId || null, batchYear: needsBatch ? Number(target.batchYear) : null };
 }
 
-/**
- * Chooses who something is for. With `fixedSubject` the subject is chosen elsewhere
- * (assessments), so only the audience and batch are asked.
- */
-export default function AudienceFields({ value, onChange, subjects = [], fixedSubject = false, options = ["ALL", "BATCH", "SUBJECT_BATCH"] }: {
-  value: Target; onChange: (next: Target) => void; subjects?: Subject[]; fixedSubject?: boolean; options?: Audience[];
+/** Chooses who something is for. */
+export default function AudienceFields({ value, onChange, subjects = [], options = ["ALL", "BATCH", "SUBJECT_BATCH"] }: {
+  value: Target; onChange: (next: Target) => void; subjects?: Subject[]; options?: Audience[];
 }) {
   const needsBatch = value.audience === "BATCH" || value.audience === "SUBJECT_BATCH";
   const needsSubject = value.audience === "SUBJECT_BATCH" || value.audience === "SUBJECT";
@@ -50,12 +47,12 @@ export default function AudienceFields({ value, onChange, subjects = [], fixedSu
         {shown.map((option) => <option key={option} value={option}>{choices[option][0]}</option>)}
       </select>
     </Field>
-    {!fixedSubject && <Field label="Subject" hint={needsSubject ? "Students must be enrolled in this subject." : "Shown to students as a label. It does not limit who can see this."}>
+    <Field label="Subject" hint={needsSubject ? "Students must be enrolled in this subject." : "Shown to students as a label. It does not limit who can see this."}>
       <select required={needsSubject} value={value.subjectId} onChange={(event) => onChange({ ...value, subjectId: event.target.value })} className={inputClass}>
         <option value="">{needsSubject ? "Choose a subject" : "No particular subject"}</option>
         {subjects.filter((subject) => subject.active || subject.id === value.subjectId).map((subject) => <option key={subject.id} value={subject.id}>{subject.code} — {subject.name}</option>)}
       </select>
-    </Field>}
+    </Field>
     {needsBatch && <Field label="Batch" hint="The students’ A/L examination year, for example 2027.">
       <select required value={value.batchYear} onChange={(event) => onChange({ ...value, batchYear: event.target.value })} className={inputClass}>
         <option value="">Choose a batch</option>

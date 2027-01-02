@@ -13,6 +13,7 @@ import java.util.Map;
 /** Per-address limits for the endpoints that need no sign-in. Not a bean on purpose. */
 public class PublicRequestLimitFilter extends OncePerRequestFilter {
     private static final Map<String, Integer> HOURLY_LIMITS = Map.of(
+            "/api/contact", 5,
             "/api/registrations", 30,
             "/api/activation", 30,
             "/api/password-reset/request", 20,

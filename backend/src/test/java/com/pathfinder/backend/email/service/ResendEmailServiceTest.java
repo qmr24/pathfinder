@@ -16,6 +16,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.http.HttpMethod.POST;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 
 class ResendEmailServiceTest {
 
@@ -51,7 +52,7 @@ class ResendEmailServiceTest {
                         containsString("student@example.com")
                 ))
                 .andExpect(content().string(
-                        containsString("Your PathFinder Account Has Been Approved")
+                        containsString("Your ELEV8 Circle Account Has Been Approved")
                 ))
                 .andExpect(content().string(
                         containsString("Activate My Account")
@@ -79,6 +80,20 @@ class ResendEmailServiceTest {
                 "student@example.com",
                 "http://localhost:3000/activate?token=abc&source=email"
         );
+
+        mockServer.verify();
+    }
+
+    @Test
+    void contactMessageIsEscapedAndRepliesGoToTheSender() {
+        mockServer.expect(requestTo("https://api.resend.com/emails"))
+                .andExpect(content().string(containsString("\"reply_to\":\"visitor@example.com\"")))
+                .andExpect(content().string(containsString("&lt;script&gt;")))
+                .andExpect(content().string(not(containsString("<script>"))))
+                .andRespond(withSuccess());
+
+        emailService.sendContactMessage("team@example.com", "visitor@example.com",
+                "Visitor", "Hello", "<script>alert(1)</script>");
 
         mockServer.verify();
     }

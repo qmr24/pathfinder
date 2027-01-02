@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { send, toLocalInput } from "@/lib/client/api";
-import { Field, inputClass, LoadState, Notice, primaryButton, RequiredNote, secondaryButton, useAction, useLoad } from "@/components/ui";
+import { Field, inputClass, LoadState, matches, Notice, primaryButton, RequiredNote, SearchBox, secondaryButton, sectionClass, useAction, useLoad } from "@/components/ui";
 
 type Announcement = { id: string; title: string; content: string; published: boolean; expiresAt: string | null };
 
@@ -13,6 +13,8 @@ export default function AdminAnnouncements() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
+  const [query, setQuery] = useState("");
+  const shown = data?.filter((item) => matches(query, item.title, item.content)) ?? [];
 
   function clear() { setEditingId(null); setTitle(""); setContent(""); setExpiresAt(""); }
 
@@ -40,7 +42,7 @@ export default function AdminAnnouncements() {
     });
   }
 
-  return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
+  return <section className={sectionClass}>
     <h2 className="text-lg font-semibold text-navy-900">Announcements</h2>
     <p className="mt-2 text-sm text-gray-600">Announcements go to all students once published.</p>
     <RequiredNote />
@@ -54,9 +56,10 @@ export default function AdminAnnouncements() {
       </div>
     </form>
     <Notice feedback={feedback} />
+    <div className="mt-5"><SearchBox label="Search announcements" value={query} onChange={setQuery} placeholder="Search announcements" /></div>
     <LoadState loading={loading} error={error} onRetry={reload} what="announcements" />
     <ul className="mt-5 divide-y divide-gray-100">
-      {data?.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+      {shown.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
         <span className="min-w-0 break-words">{item.title} · {item.published ? "Published" : "Draft"}</span>
         <span className="flex gap-2">
           <button type="button" disabled={busy} aria-label={`Edit ${item.title}`} onClick={() => edit(item)} className={secondaryButton}>Edit</button>

@@ -116,17 +116,16 @@ export default function RegistrationForm() {
     }
   };
 
-  const inputClass =
-    "w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent";
+  const inputClass = "control";
 
   return (
-    <section className="min-h-[75vh] bg-navy-50 px-6 py-16">
+    <section className="px-4 py-12 sm:py-16">
       <div className="max-w-2xl mx-auto">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 sm:p-10">
+        <div className="card sm:p-10">
 
           <div className="text-center mb-8">
             <p className="text-navy-700 uppercase tracking-widest text-xs font-semibold mb-3">
-              Welcome to Pathfinder
+              Join ELEV8 Circle
             </p>
 
             <h1 className="font-display text-3xl sm:text-4xl text-navy-900 mb-3">
@@ -135,7 +134,7 @@ export default function RegistrationForm() {
 
             <p className="text-gray-600 text-sm leading-relaxed">
               Complete the application below to request access to your
-              Pathfinder student account.
+              ELEV8 Circle student account.
             </p>
           </div>
 
@@ -143,7 +142,7 @@ export default function RegistrationForm() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid sm:grid-cols-2 gap-5">
                 <div>
-                  <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="firstName" className="block text-sm font-medium text-slate-800">
                     First Name *
                   </label>
                   <input
@@ -160,7 +159,7 @@ export default function RegistrationForm() {
                 </div>
 
                 <div>
-                  <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="lastName" className="block text-sm font-medium text-slate-800">
                     Last Name *
                   </label>
                   <input
@@ -178,7 +177,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="email" className="block text-sm font-medium text-slate-800">
                   Email Address *
                 </label>
                 <input
@@ -198,7 +197,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="nic" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="nic" className="block text-sm font-medium text-slate-800">
                   NIC Number *
                 </label>
                 <input
@@ -217,7 +216,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="school" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="school" className="block text-sm font-medium text-slate-800">
                   School Name *
                 </label>
                 <input
@@ -233,7 +232,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="alExamYear" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="alExamYear" className="block text-sm font-medium text-slate-800">
                   A/L Examination Year *
                 </label>
                 <input
@@ -251,7 +250,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="phoneNumber" className="block text-sm font-medium text-slate-800">
                   Phone Number
                 </label>
                 <input
@@ -267,7 +266,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="dateOfBirth" className="block text-sm font-medium text-slate-800">
                   Date of Birth
                 </label>
                 <input
@@ -281,7 +280,7 @@ export default function RegistrationForm() {
               </div>
 
               <div>
-                <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="address" className="block text-sm font-medium text-slate-800">
                   Address
                 </label>
                 <textarea
@@ -304,7 +303,7 @@ export default function RegistrationForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-navy-900 hover:bg-navy-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition-colors"
+                className="btn-primary w-full py-3"
               >
                 {loading ? "Submitting application..." : "Submit Application"}
               </button>
@@ -329,7 +328,7 @@ export default function RegistrationForm() {
 
               <Link
                 href="/"
-                className="inline-block bg-navy-900 hover:bg-navy-800 text-white font-semibold px-8 py-3 rounded-lg transition-colors"
+                className="btn-primary px-8 py-3"
               >
                 Return to Homepage
               </Link>
@@ -338,7 +337,7 @@ export default function RegistrationForm() {
 
           <div className="border-t border-gray-100 mt-8 pt-6 text-center">
             <p className="text-xs text-gray-600">
-              Already have an account? Account activation is available through your administrator's approval email.
+              Already approved? Use the activation link in your approval email, then sign in.
             </p>
           </div>
         </div>
