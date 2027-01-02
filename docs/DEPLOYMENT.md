@@ -110,6 +110,22 @@ Sessions and rate-limit counters live in the backend's memory:
 To run more than one instance, move sessions and counters to a shared store (for example Spring
 Session with Redis) first. Admin lists are not paginated; review this beyond a few hundred students.
 
+## 9. Free-plan limits and capacity
+
+Checked 2 January 2027; confirm on the providers' pricing pages.
+
+| Service | Free limit | What happens |
+| --- | --- | --- |
+| Supabase | 500 MB database, 5 GB egress, 2 active projects | Plan usage must be reduced or the plan upgraded |
+| Supabase | Paused after 1 week of inactivity | PathFinder is unavailable until the project is restored, for example after a holiday |
+| Supabase | No automatic backups | Schedule your own `pg_dump` (section 6) |
+| Resend | 100 emails a day, 3,000 a month | Further sends fail with HTTP 429 and are not retried; re-send activation from the student's record, and ask reset users to try again |
+
+Storage estimate: 1,000 synthetic students with three subjects, 72 monthly marks, six bookings and
+six results each added about 23 MB, indexes included, on PostgreSQL 16. Database size is therefore
+unlikely to be the first limit. This is not a load test: concurrent users have not been measured,
+and unpaginated admin lists and the single backend instance are likely to matter sooner.
+
 ## 9. Go-live checklist
 
 - [ ] Database access review completed and approved (kept outside this public repository)
