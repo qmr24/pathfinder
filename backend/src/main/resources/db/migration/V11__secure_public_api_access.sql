@@ -56,6 +56,15 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     REVOKE ALL ON SEQUENCES FROM PUBLIC;
 
+-- Future tables and identity/serial sequences created by the migration
+-- account must remain usable by the backend runtime, without exposing them
+-- to Supabase API roles. Each future table still needs RLS enabled and an
+-- explicit pathfinder_runtime policy in its own migration.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pathfinder_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO pathfinder_runtime;
+
 -- Enable RLS on every PathFinder application table, including the two
 -- attendance tables that already had RLS enabled.
 ALTER TABLE public.flyway_schema_history ENABLE ROW LEVEL SECURITY;
