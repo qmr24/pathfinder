@@ -39,7 +39,7 @@ jobs:
           PGPASSWORD: ci-only-password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d pathfinder_it <<'SQL'
-          DO $
+          DO $$
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
               CREATE ROLE anon NOLOGIN;
@@ -51,7 +51,11 @@ jobs:
               CREATE ROLE service_role NOLOGIN;
             END IF;
           END
-          $;
+          $$;
+          -- Supabase grants its API roles access to new tables by default; do the same
+          -- here so that the migrations have real grants to take away.
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
           SQL
       - name: Compile and test
         working-directory: backend
@@ -73,8 +77,11 @@ jobs:
     # Throwaway values for a throwaway stack. Never point this at a shared database.
     env:
       DB_URL: jdbc:postgresql://localhost:5432/pathfinder_e2e
-      DB_USERNAME: postgres
-      DB_PASSWORD: ci-only-password
+      # The application runs as the restricted account; only Flyway uses the owner.
+      DB_USERNAME: pathfinder_runtime
+      DB_PASSWORD: ci-only-runtime-password
+      FLYWAY_DB_USERNAME: postgres
+      FLYWAY_DB_PASSWORD: ci-only-password
       ADMIN_EMAIL: admin@e2e.invalid
       ADMIN_PASSWORD: e2e-admin-password
       RESEND_API_KEY: unused
@@ -100,7 +107,7 @@ jobs:
           PGPASSWORD: ci-only-password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d pathfinder_e2e <<'SQL'
-          DO $
+          DO $$
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
               CREATE ROLE anon NOLOGIN;
@@ -112,7 +119,12 @@ jobs:
               CREATE ROLE service_role NOLOGIN;
             END IF;
           END
-          $;
+          $$;
+          -- Supabase grants its API roles access to new tables by default; do the same
+          -- here so that the migrations have real grants to take away.
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+          CREATE ROLE pathfinder_runtime LOGIN PASSWORD 'ci-only-runtime-password';
           SQL
       - name: Build backend
         working-directory: backend

@@ -53,6 +53,29 @@ class ExamBookingPostgresIT extends PostgresIT {
     }
 
     @Test
+    void cancellingAnExaminationKeepsItsBookingsAsCancelled() throws Exception {
+        MockHttpSession admin = login(ADMIN, ADMIN_PASSWORD);
+        String exam = publish(admin, 2, "");
+        Student booked = student("Booked");
+        MockHttpSession session = login(booked.email(), PASSWORD);
+        String booking = "/api/student/examinations/" + exam + "/booking";
+        send(post(booking), session, "{}").andExpect(status().isOk());
+
+        String statusUrl = "/api/admin/examinations/" + exam + "/status";
+        send(put(statusUrl), admin, "{\"status\":\"CANCELLED\"}").andExpect(status().isOk());
+
+        assertEquals("CANCELLED", jdbc.queryForObject(
+                "select status from exam_bookings where examination_id = ?::uuid and student_id = ?",
+                String.class, exam, booked.userId()));
+        mvc.perform(get("/api/student/examinations").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + exam + "')].status").value("CANCELLED"));
+        send(post(booking), session, "{}").andExpect(status().isNotFound());
+        send(put(statusUrl), admin, "{\"status\":\"COMPLETED\"}").andExpect(status().isBadRequest());
+        send(put(statusUrl), admin, "{\"status\":\"PUBLISHED\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void capacityCancellationAndAttendance() throws Exception {
         MockHttpSession admin = login(ADMIN, ADMIN_PASSWORD);
         String exam = publish(admin, 1, "");
