@@ -208,12 +208,12 @@ function StudentRow({ row, exam, started, base, onChanged }: { row: Row; exam: E
             <span className="text-slate-600">Unpublish to change the marks.</span>
           </> : <>
             <button disabled={busy} value="draft" aria-label={`Save marks for ${row.email}`} className={secondaryButton}>Save marks</button>
-            <button disabled={busy} value="publish" aria-label={`Publish result for ${row.email}`} className={primaryButton}>Save and publish</button>
+            <button disabled={busy} value="publish" aria-label={`Publish result for ${row.email}`} className={primaryButton}>Publish</button>
           </>}
         </div>
       </form> : <p className="text-slate-600">{exam.status === "CANCELLED" ? (row.result ? `Recorded before cancellation: ${row.result.marksObtained}/${row.result.maxMarks}` : "No marks: the examination was cancelled.") : "No marks: this booking was cancelled."}</p>}
       {started && exam.status !== "CANCELLED" && seated(row) && <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={busy || row.booking!.status === "ATTENDED"} aria-label={`Mark ${row.name} attended`} className={secondaryButton} onClick={() => attendance("ATTENDED")}>Sat the paper</button>
+        <button type="button" disabled={busy || row.booking!.status === "ATTENDED"} aria-label={`Mark ${row.name} attended`} className={secondaryButton} onClick={() => attendance("ATTENDED")}>Attended</button>
         <button type="button" disabled={busy || row.booking!.status === "ABSENT"} aria-label={`Mark ${row.name} absent`} className={secondaryButton} onClick={() => attendance("ABSENT")}>Absent</button>
       </div>}
       <Notice feedback={feedback} />

@@ -85,6 +85,7 @@ test("registration validates input and accepts applications", async () => {
 test("administrator approves, students activate and sign in", async ({ request }) => {
   await signIn(admin, ADMIN.email, ADMIN.password);
   await expect(admin).toHaveURL(/\/admin\/dashboard/);
+  await section("applications");
   for (const student of [ann, ben]) {
     const card = admin.locator("article", { hasText: student.email });
     await card.getByRole("button", { name: "Approve" }).click();

@@ -23,7 +23,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
+      // The body is read even for a 401: an unread response stays open in the browser.
+      .then(async (response) => { const body = await response.json().catch(() => null); return response.ok ? body : null; })
       .then((found) => { if (active) setUser(found && (found.role === "ADMIN" || found.role === "STUDENT") ? found : null); })
       .catch(() => { if (active) setUser(null); })
       .finally(() => { if (active) setChecked(true); });
