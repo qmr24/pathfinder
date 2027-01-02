@@ -1,7 +1,7 @@
-
 package com.pathfinder.backend.registration.service;
 
 import com.pathfinder.backend.exception.EmailAlreadyRegisteredException;
+import com.pathfinder.backend.exception.NicAlreadyRegisteredException;
 import com.pathfinder.backend.registration.dto.StudentRegistrationRequest;
 import com.pathfinder.backend.student.entity.StudentProfile;
 import com.pathfinder.backend.student.repository.StudentProfileRepository;
@@ -47,16 +47,20 @@ class RegistrationServiceTest {
                 "Smith",
                 "0771234567",
                 LocalDate.of(2005, 5, 10),
-                "Colombo"
+                "Colombo",
+                "200512345V",
+                "D.S. Senanayake College",
+                2026
         );
     }
 
     @Test
     void registerStudentSuccessfully() {
-
         UUID expectedId = UUID.randomUUID();
 
         when(userRepository.existsByEmail("student@example.com"))
+                .thenReturn(false);
+        when(studentProfileRepository.existsByNicIgnoreCase("200512345V"))
                 .thenReturn(false);
 
         when(userRepository.save(any(User.class)))
@@ -72,21 +76,25 @@ class RegistrationServiceTest {
 
         ArgumentCaptor<User> userCaptor =
                 ArgumentCaptor.forClass(User.class);
-
         verify(userRepository).save(userCaptor.capture());
 
         User savedUser = userCaptor.getValue();
-
         assertEquals("student@example.com", savedUser.getEmail());
         assertEquals("STUDENT", savedUser.getRole());
         assertEquals("PENDING", savedUser.getAccountStatus());
 
-        verify(studentProfileRepository).save(any(StudentProfile.class));
+        ArgumentCaptor<StudentProfile> profileCaptor =
+                ArgumentCaptor.forClass(StudentProfile.class);
+        verify(studentProfileRepository).save(profileCaptor.capture());
+
+        StudentProfile savedProfile = profileCaptor.getValue();
+        assertEquals("200512345V", savedProfile.getNic());
+        assertEquals("D.S. Senanayake College", savedProfile.getSchool());
+        assertEquals(Short.valueOf((short) 2026), savedProfile.getAlExamYear());
     }
 
     @Test
     void registerStudentWithExistingEmailThrowsException() {
-
         when(userRepository.existsByEmail("student@example.com"))
                 .thenReturn(true);
 
@@ -96,15 +104,30 @@ class RegistrationServiceTest {
         );
 
         verify(userRepository, never()).save(any(User.class));
+        verify(studentProfileRepository, never()).save(any(StudentProfile.class));
+    }
 
-        verify(studentProfileRepository, never())
-                .save(any(StudentProfile.class));
+    @Test
+    void registerStudentWithExistingNicThrowsException() {
+        when(userRepository.existsByEmail("student@example.com"))
+                .thenReturn(false);
+        when(studentProfileRepository.existsByNicIgnoreCase("200512345V"))
+                .thenReturn(true);
+
+        assertThrows(
+                NicAlreadyRegisteredException.class,
+                () -> registrationService.registerStudent(request)
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+        verify(studentProfileRepository, never()).save(any(StudentProfile.class));
     }
 
     @Test
     void registerStudentNormalisesEmail() {
-
         when(userRepository.existsByEmail("student@example.com"))
+                .thenReturn(false);
+        when(studentProfileRepository.existsByNicIgnoreCase("200512345V"))
                 .thenReturn(false);
 
         when(userRepository.save(any(User.class)))

@@ -37,6 +37,15 @@ public class StudentProfile {
     @Column(name = "address")
     private String address;
 
+    @Column(name = "nic", length = 12)
+    private String nic;
+
+    @Column(name = "school", length = 200)
+    private String school;
+
+    @Column(name = "al_exam_year")
+    private Short alExamYear;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -115,6 +124,30 @@ public class StudentProfile {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getNic() {
+        return nic;
+    }
+
+    public void setNic(String nic) {
+        this.nic = nic;
+    }
+
+    public String getSchool() {
+        return school;
+    }
+
+    public void setSchool(String school) {
+        this.school = school;
+    }
+
+    public Short getAlExamYear() {
+        return alExamYear;
+    }
+
+    public void setAlExamYear(Short alExamYear) {
+        this.alExamYear = alExamYear;
     }
 
     public OffsetDateTime getCreatedAt() {

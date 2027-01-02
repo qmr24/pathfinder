@@ -15,7 +15,7 @@ export default function Footer() {
           <Link href="/contact"   className="hover:text-white transition-colors">Contact</Link>
         </div>
       </div>
-      <div className="border-t border-navy-800 text-center py-4 text-xs text-navy-500">
+      <div className="border-t border-navy-800 text-center py-4 text-xs text-navy-300">
         © {new Date().getFullYear()} Pathfinder. All rights reserved.
       </div>
     </footer>

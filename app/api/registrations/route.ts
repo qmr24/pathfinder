@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
+import {
+  backendHeaders,
+  forwardBackendCookies,
+  getBackendUrl,
+} from "@/lib/server/backend-proxy";
 
 export async function POST(request: Request) {
-  const backendUrl = process.env.BACKEND_API_URL;
+  const backendUrl = getBackendUrl();
 
   if (!backendUrl) {
     return NextResponse.json(
@@ -36,6 +41,9 @@ export async function POST(request: Request) {
   const phoneNumber = typeof data.phoneNumber === "string" ? data.phoneNumber.trim() : "";
   const dateOfBirth = typeof data.dateOfBirth === "string" ? data.dateOfBirth : "";
   const address = typeof data.address === "string" ? data.address.trim() : "";
+  const nic = typeof data.nic === "string" ? data.nic.trim().toUpperCase() : "";
+  const school = typeof data.school === "string" ? data.school.trim() : "";
+  const alExamYear = data.alExamYear;
 
   if (
     !email ||
@@ -45,7 +53,14 @@ export async function POST(request: Request) {
     firstName.length > 100 ||
     !lastName ||
     lastName.length > 100 ||
-    phoneNumber.length > 30
+    phoneNumber.length > 30 ||
+    address.length > 500 ||
+    !/^([0-9]{9}[VX]|[0-9]{12})$/.test(nic) ||
+    !school ||
+    school.length > 200 ||
+    !Number.isInteger(alExamYear) ||
+    (alExamYear as number) < 2000 ||
+    (alExamYear as number) > 2100
   ) {
     return NextResponse.json(
       { message: "Please check your registration details." },
@@ -61,22 +76,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await fetch(
-      `${backendUrl.replace(/\/+$/, "")}/api/registrations`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          firstName,
-          lastName,
-          phoneNumber: phoneNumber || null,
-          dateOfBirth: dateOfBirth || null,
-          address: address || null,
-        }),
-        cache: "no-store",
-      }
-    );
+    const response = await fetch(`${backendUrl}/api/registrations`, {
+      method: "POST",
+      headers: backendHeaders(request),
+      body: JSON.stringify({
+        email,
+        firstName,
+        lastName,
+        phoneNumber: phoneNumber || null,
+        dateOfBirth: dateOfBirth || null,
+        address: address || null,
+        nic,
+        school,
+        alExamYear,
+      }),
+      cache: "no-store",
+    });
 
     const result = await response.json().catch(() => null);
 
@@ -87,7 +102,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(
+    const nextResponse = NextResponse.json(
       {
         message:
           typeof result?.message === "string"
@@ -98,6 +113,8 @@ export async function POST(request: Request) {
       },
       { status: response.status }
     );
+
+    return forwardBackendCookies(response, nextResponse);
   } catch {
     return NextResponse.json(
       { message: "Unable to connect to the registration service." },

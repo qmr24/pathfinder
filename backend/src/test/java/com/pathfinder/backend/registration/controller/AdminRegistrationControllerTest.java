@@ -8,15 +8,12 @@ import com.pathfinder.backend.student.repository.StudentProfileRepository;
 import com.pathfinder.backend.user.entity.User;
 import com.pathfinder.backend.user.repository.UserRepository;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -27,7 +24,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.Mockito.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,9 +38,6 @@ class AdminRegistrationControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     @MockitoBean
     private DatabaseUserDetailsService userDetailsService;
@@ -59,26 +54,6 @@ class AdminRegistrationControllerTest {
     private final UUID adminId = UUID.randomUUID();
     private final UUID studentId = UUID.randomUUID();
 
-    @BeforeEach
-    void setUp() {
-        UserDetails admin = org.springframework.security.core.userdetails.User
-                .withUsername("admin@example.com")
-                .password(passwordEncoder.encode("test-password"))
-                .roles("ADMIN")
-                .build();
-
-        UserDetails student = org.springframework.security.core.userdetails.User
-                .withUsername("student@example.com")
-                .password(passwordEncoder.encode("test-password"))
-                .roles("STUDENT")
-                .build();
-
-        when(userDetailsService.loadUserByUsername("admin@example.com"))
-                .thenReturn(admin);
-        when(userDetailsService.loadUserByUsername("student@example.com"))
-                .thenReturn(student);
-    }
-
     @Test
     void adminCanRetrievePendingApplications() throws Exception {
         User student = mock(User.class);
@@ -92,6 +67,9 @@ class AdminRegistrationControllerTest {
         when(profile.getPhoneNumber()).thenReturn("0771234567");
         when(profile.getDateOfBirth()).thenReturn(LocalDate.of(2005, 5, 10));
         when(profile.getAddress()).thenReturn("Colombo");
+        when(profile.getNic()).thenReturn("200512345V");
+        when(profile.getSchool()).thenReturn("Example College");
+        when(profile.getAlExamYear()).thenReturn((short) 2026);
         when(profile.getCreatedAt())
                 .thenReturn(OffsetDateTime.parse("2026-12-18T10:00:00+05:30"));
 
@@ -100,14 +78,17 @@ class AdminRegistrationControllerTest {
                 .thenReturn(List.of(profile));
 
         mockMvc.perform(get("/api/admin/registrations/pending")
-                        .with(httpBasic("admin@example.com", "test-password")))
+                        .with(user("admin@example.com").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].studentId").value(studentId.toString()))
                 .andExpect(jsonPath("$[0].email").value("student@example.com"))
                 .andExpect(jsonPath("$[0].firstName").value("Alex"))
                 .andExpect(jsonPath("$[0].lastName").value("Perera"))
                 .andExpect(jsonPath("$[0].phoneNumber").value("0771234567"))
-                .andExpect(jsonPath("$[0].address").value("Colombo"));
+                .andExpect(jsonPath("$[0].address").value("Colombo"))
+                .andExpect(jsonPath("$[0].nic").value("200512345V"))
+                .andExpect(jsonPath("$[0].school").value("Example College"))
+                .andExpect(jsonPath("$[0].alExamYear").value(2026));
 
         verify(studentProfileRepository)
                 .findAllByUser_AccountStatusOrderByCreatedAtAsc("PENDING");
@@ -121,7 +102,8 @@ class AdminRegistrationControllerTest {
                 .thenReturn(Optional.of(admin));
 
         mockMvc.perform(post("/api/admin/registrations/{studentId}/review", studentId)
-                        .with(httpBasic("admin@example.com", "test-password"))
+                        .with(user("admin@example.com").roles("ADMIN"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -146,7 +128,8 @@ class AdminRegistrationControllerTest {
                 .thenReturn(Optional.of(admin));
 
         mockMvc.perform(post("/api/admin/registrations/{studentId}/review", studentId)
-                        .with(httpBasic("admin@example.com", "test-password"))
+                        .with(user("admin@example.com").roles("ADMIN"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -166,7 +149,7 @@ class AdminRegistrationControllerTest {
     @Test
     void studentCannotRetrievePendingApplications() throws Exception {
         mockMvc.perform(get("/api/admin/registrations/pending")
-                        .with(httpBasic("student@example.com", "test-password")))
+                        .with(user("student@example.com").roles("STUDENT")))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(studentProfileRepository);
@@ -183,7 +166,8 @@ class AdminRegistrationControllerTest {
     @Test
     void invalidReviewDecisionIsRejected() throws Exception {
         mockMvc.perform(post("/api/admin/registrations/{studentId}/review", studentId)
-                        .with(httpBasic("admin@example.com", "test-password"))
+                        .with(user("admin@example.com").roles("ADMIN"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

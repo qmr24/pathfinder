@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 
 interface ActivationFormProps {
   token: string | null;
@@ -25,7 +26,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
       return;
     }
 
-    if (password.length < 12 || password.length > 72) {
+    if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
       setMessage("Your password must contain between 12 and 72 characters.");
       return;
     }
@@ -38,10 +39,28 @@ export default function ActivationForm({ token }: ActivationFormProps) {
     setLoading(true);
 
     try {
+      const csrfResponse = await fetch("/api/auth/csrf", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to obtain a security token.");
+      }
+
+      const csrf = await csrfResponse.json();
+
+      if (!csrf.token || csrf.headerName !== "X-CSRF-TOKEN") {
+        throw new Error("Invalid security token response.");
+      }
+
       const response = await fetch("/api/activation", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
+          [csrf.headerName]: csrf.token,
         },
         body: JSON.stringify({ token, password }),
       });
@@ -86,7 +105,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
               </svg>
             </div>
 
-            <p className="text-gold-600 uppercase tracking-widest text-xs font-semibold mb-3">
+            <p className="text-navy-700 uppercase tracking-widest text-xs font-semibold mb-3">
               Welcome to Pathfinder
             </p>
 
@@ -94,7 +113,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
               Activate Your Account
             </h1>
 
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-600 text-sm leading-relaxed">
               Create a secure password to activate your student account.
             </p>
           </div>
@@ -109,9 +128,8 @@ export default function ActivationForm({ token }: ActivationFormProps) {
                   New Password
                 </label>
 
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={12}
@@ -121,7 +139,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
                   placeholder="Enter your password"
                   className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent"
                 />
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-gray-600 mt-2">
                   Use between 12 and 72 characters.
                 </p>
               </div>
@@ -134,9 +152,8 @@ export default function ActivationForm({ token }: ActivationFormProps) {
                   Confirm Password
                 </label>
 
-                <input
+                <PasswordInput
                   id="confirmPassword"
-                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={12}
@@ -176,10 +193,10 @@ export default function ActivationForm({ token }: ActivationFormProps) {
               </div>
 
               <Link
-                href="/"
+                href="/login"
                 className="inline-block bg-navy-900 hover:bg-navy-800 text-white font-semibold px-8 py-3 rounded-lg transition-colors"
               >
-                Return to Homepage
+                Sign in
               </Link>
             </div>
           )}
@@ -191,7 +208,7 @@ export default function ActivationForm({ token }: ActivationFormProps) {
           )}
 
           <div className="border-t border-gray-100 mt-8 pt-6 text-center">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-600">
               Your account activation link is valid for 24 hours.
             </p>
           </div>

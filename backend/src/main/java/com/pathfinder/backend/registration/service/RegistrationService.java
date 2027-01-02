@@ -2,6 +2,7 @@
 package com.pathfinder.backend.registration.service;
 
 import com.pathfinder.backend.exception.EmailAlreadyRegisteredException;
+import com.pathfinder.backend.exception.NicAlreadyRegisteredException;
 import com.pathfinder.backend.registration.dto.StudentRegistrationRequest;
 import com.pathfinder.backend.student.entity.StudentProfile;
 import com.pathfinder.backend.student.repository.StudentProfileRepository;
@@ -41,6 +42,14 @@ public class RegistrationService {
             );
         }
 
+        String nic = request.nic().trim().toUpperCase(Locale.ROOT);
+
+        if (studentProfileRepository.existsByNicIgnoreCase(nic)) {
+            throw new NicAlreadyRegisteredException(
+                    "An account with this NIC number already exists."
+            );
+        }
+
         User user = new User(email, "STUDENT", "PENDING");
 
         User savedUser = userRepository.save(user);
@@ -53,6 +62,10 @@ public class RegistrationService {
                 request.dateOfBirth(),
                 request.address()
         );
+
+        profile.setNic(nic);
+        profile.setSchool(request.school().trim());
+        profile.setAlExamYear(request.alExamYear().shortValue());
 
         studentProfileRepository.save(profile);
 

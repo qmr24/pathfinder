@@ -1,5 +1,6 @@
 package com.pathfinder.backend.email.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -19,16 +20,35 @@ public class ResendEmailService {
     private final String fromEmail;
 
     public ResendEmailService(
+            RestClient.Builder restClientBuilder, String apiKey, String fromEmail) {
+        this(restClientBuilder, apiKey, fromEmail, RESEND_API_URL);
+    }
+
+    /** The URL is configurable so tests can point at a local stand-in. */
+    @Autowired
+    public ResendEmailService(
             RestClient.Builder restClientBuilder,
             @Value("${resend.api-key}") String apiKey,
-            @Value("${resend.from-email}") String fromEmail) {
+            @Value("${resend.from-email}") String fromEmail,
+            @Value("${resend.api-url:" + RESEND_API_URL + "}") String apiUrl) {
 
         this.restClient = restClientBuilder
-                .baseUrl(RESEND_API_URL)
+                .baseUrl(apiUrl)
                 .build();
 
         this.apiKey = apiKey;
         this.fromEmail = fromEmail;
+    }
+
+    public void sendPasswordResetEmail(String recipientEmail, String resetUrl) {
+        String safeUrl = HtmlUtils.htmlEscape(resetUrl);
+        String html = """
+                <h2>Reset your PathFinder password</h2>
+                <p><a href="%s">Choose a new password</a></p>
+                <p>This link expires in 30 minutes. If you did not ask for it, you can ignore this email.</p>
+                """.formatted(safeUrl);
+        send(new ResendEmailRequest(fromEmail, List.of(recipientEmail),
+                "Reset your PathFinder password", html));
     }
 
     public void sendActivationEmail(
@@ -79,6 +99,10 @@ public class ResendEmailService {
                 html
         );
 
+        send(request);
+    }
+
+    private void send(ResendEmailRequest request) {
         restClient.post()
                 .uri("")
                 .header("Authorization", "Bearer " + apiKey)

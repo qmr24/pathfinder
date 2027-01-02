@@ -11,13 +11,14 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -61,28 +62,28 @@ class SecurityConfigTest {
     @Test
     void adminCanAccessAdminEndpoints() throws Exception {
         mockMvc.perform(get("/api/admin/test")
-                .with(httpBasic("admin", "test-password")))
+                        .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
     }
 
     @Test
     void studentCannotAccessAdminEndpoints() throws Exception {
         mockMvc.perform(get("/api/admin/test")
-                .with(httpBasic("student", "test-password")))
+                        .with(user("student").roles("STUDENT")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void studentCanAccessStudentEndpoints() throws Exception {
         mockMvc.perform(get("/api/student/test")
-                .with(httpBasic("student", "test-password")))
+                        .with(user("student").roles("STUDENT")))
                 .andExpect(status().isOk());
     }
 
     @Test
     void adminCannotAccessStudentEndpoints() throws Exception {
         mockMvc.perform(get("/api/student/test")
-                .with(httpBasic("admin", "test-password")))
+                        .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden());
     }
 
@@ -95,7 +96,8 @@ class SecurityConfigTest {
 
     @Test
     void studentRegistrationIsPublic() throws Exception {
-        mockMvc.perform(post("/api/registrations"))
+        mockMvc.perform(post("/api/registrations")
+                        .with(csrf()))
                 .andExpect(status().isOk());
     }
 
