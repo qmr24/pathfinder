@@ -19,8 +19,8 @@ public class SessionAccountValidator {
     public boolean isStillValid(String email, Instant authenticatedAt) {
         return userRepository.findByEmail(email)
                 .filter(user -> "ACTIVE".equals(user.getAccountStatus()))
-                .filter(user -> authenticatedAt == null || user.getUpdatedAt() == null
-                        || !user.getUpdatedAt().toInstant().isAfter(authenticatedAt))
+                .filter(user -> authenticatedAt != null && user.getUpdatedAt() != null
+                        && !user.getUpdatedAt().toInstant().isAfter(authenticatedAt))
                 .isPresent();
     }
 }
