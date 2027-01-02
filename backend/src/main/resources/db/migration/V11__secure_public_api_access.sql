@@ -30,9 +30,8 @@ BEGIN
 END
 $$;
 
--- Remove the public-schema API entry point from Supabase API roles.
--- Spring Boot receives explicit schema usage below.
-REVOKE USAGE ON SCHEMA public FROM PUBLIC, anon, authenticated, service_role;
+-- Keep schema USAGE intact for normal Supabase project tooling. Table and
+-- sequence privileges below are the actual Data API access boundary.
 GRANT USAGE ON SCHEMA public TO pathfinder_runtime;
 
 -- Remove existing Data API table privileges, including the privileged
@@ -49,6 +48,12 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+    REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, service_role;
+-- PostgreSQL grants EXECUTE on new functions to PUBLIC by default. Remove
+-- that implicit grant for functions created by the Flyway postgres role.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+    REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 
 -- Enable RLS on every PathFinder application table, including the two
 -- attendance tables that already had RLS enabled.
