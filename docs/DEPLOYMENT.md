@@ -73,8 +73,10 @@ large intakes in batches or upgrade. A failed approval email can be re-sent from
 ## 6. Migrations and backups
 
 Flyway runs **every time the backend starts**, including a local start whose `backend/.env` points at
-a real database. This release adds `V9__class_attendance.sql`: back up first, and start against
-staging before the main database.
+a real database. This release adds `V9__class_attendance.sql` and `V10__audience_targeting.sql`: back up first, and
+start against staging before the main database. V10 adds audience columns, keeps existing records
+visible to the same students, and replaces the monthly-assessment uniqueness rule with one that
+allows the same number for different batches.
 
 1. Before the first start against an existing database, compare `flyway_schema_history` with
    `backend/src/main/resources/db/migration` (`flyway info` and `flyway validate`, which change

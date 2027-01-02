@@ -22,6 +22,7 @@ class AdminExaminationServiceTest {
     @Mock private ExaminationRepository examinationRepository;
     @Mock private UserRepository userRepository;
     @Mock private com.pathfinder.backend.academic.examination.repository.ExamBookingRepository examBookingRepository;
+    @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
     @InjectMocks private AdminExaminationService service;
 
     @Test
@@ -33,7 +34,7 @@ class AdminExaminationServiceTest {
         OffsetDateTime start = OffsetDateTime.now().minusMonths(2);
 
         Examination result = service.create("admin@example.com", "Term 1", null, start,
-                start.plusHours(3), "School", 100, 100, null, null);
+                start.plusHours(3), "School", 100, 100, null, null, null);
 
         assertEquals("Term 1", result.getTitle());
         assertEquals(start, result.getStartsAt());

@@ -21,6 +21,7 @@ export default function Navbar() {
 
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [checked, setChecked] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
@@ -49,6 +50,8 @@ export default function Navbar() {
       } catch (error) {
         console.error("Authentication check failed:", error);
         if (active) setUser(null);
+      } finally {
+        if (active) setChecked(true);
       }
     }
 
@@ -114,7 +117,8 @@ export default function Navbar() {
     { href: "/resources", label: "Resources" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
-    { href: "/register", label: "Apply" },
+    // Only visitors apply. Waiting for the session check avoids showing it to someone signed in.
+    ...(checked && !user ? [{ href: "/register", label: "Apply" }] : []),
   ];
 
   const dashboardLink =

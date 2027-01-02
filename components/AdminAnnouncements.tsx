@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { send, toLocalInput } from "@/lib/client/api";
-import { inputClass, labelClass, LoadState, Notice, primaryButton, secondaryButton, useAction, useLoad } from "@/components/ui";
+import { Field, inputClass, LoadState, Notice, primaryButton, RequiredNote, secondaryButton, useAction, useLoad } from "@/components/ui";
 
 type Announcement = { id: string; title: string; content: string; published: boolean; expiresAt: string | null };
 
@@ -42,10 +42,12 @@ export default function AdminAnnouncements() {
 
   return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
     <h2 className="text-lg font-semibold text-navy-900">Announcements</h2>
-    <form onSubmit={submit} className="mt-4 space-y-3">
-      <label className={labelClass}>Title<input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} /></label>
-      <label className={labelClass}>Message<textarea required maxLength={20000} rows={4} value={content} onChange={(event) => setContent(event.target.value)} className={inputClass} /></label>
-      <label className={labelClass}>Expires at (optional)<input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} className={`${inputClass} sm:w-64`} /></label>
+    <p className="mt-2 text-sm text-gray-600">Announcements go to all students once published.</p>
+    <RequiredNote />
+    <form onSubmit={submit} className="mt-4 space-y-4">
+      <Field label="Title"><input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Holiday notice" className={inputClass} /></Field>
+      <Field label="Message"><textarea required maxLength={20000} rows={4} value={content} onChange={(event) => setContent(event.target.value)} placeholder="Classes resume on Monday." className={inputClass} /></Field>
+      <Field label="Expires at" hint="After this time students no longer see it. Leave empty to keep it."><input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} className={`${inputClass} sm:w-72`} /></Field>
       <div className="flex gap-2">
         <button disabled={busy} className={primaryButton}>{editingId ? "Update announcement" : "Save draft"}</button>
         {editingId && <button type="button" onClick={clear} className={secondaryButton}>Cancel</button>}

@@ -23,6 +23,7 @@ import static org.mockito.Mockito.*;
 class StudyMaterialServiceTest {
     @Mock private StudyMaterialRepository materialRepository;
     @Mock private UserRepository userRepository;
+    @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
     @InjectMocks private StudyMaterialService service;
 
     @Test
@@ -36,9 +37,15 @@ class StudyMaterialServiceTest {
 
     @Test
     void studentListingContainsOnlyPublishedResources() {
+        User student = new User("student@example.com", "STUDENT", "ACTIVE");
+        UUID studentId = UUID.randomUUID();
+        org.springframework.test.util.ReflectionTestUtils.setField(student, "id", studentId);
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(student));
+        when(audienceService.scopeOf(studentId)).thenReturn(
+                new com.pathfinder.backend.academic.audience.AudienceService.Scope(null, java.util.Set.of()));
         when(materialRepository.findAllByPublishedTrueOrderByCreatedAtDesc())
                 .thenReturn(List.of());
-        assertTrue(service.listForStudent().isEmpty());
+        assertTrue(service.listForStudent("student@example.com").isEmpty());
         verify(materialRepository).findAllByPublishedTrueOrderByCreatedAtDesc();
         verify(materialRepository, never()).findAllByOrderByCreatedAtDesc();
     }
@@ -66,7 +73,7 @@ class StudyMaterialServiceTest {
         when(materialRepository.save(material)).thenReturn(material);
 
         assertSame(material, service.update("admin@example.com", id, " New title ", " desc ",
-                "notes.pdf", "https://example.com/notes.pdf", "application/pdf", 32L, "notes"));
+                "notes.pdf", "https://example.com/notes.pdf", "application/pdf", 32L, "notes", null));
         verify(material).update("New title", "desc", "notes.pdf", "https://example.com/notes.pdf",
                 "application/pdf", 32L, "notes");
         verify(materialRepository).save(material);

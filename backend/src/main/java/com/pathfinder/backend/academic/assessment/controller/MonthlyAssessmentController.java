@@ -1,5 +1,8 @@
 package com.pathfinder.backend.academic.assessment.controller;
 
+import com.pathfinder.backend.academic.audience.TargetRequest;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.pathfinder.backend.academic.assessment.entity.MonthlyAssessment;
 import com.pathfinder.backend.academic.assessment.service.MonthlyAssessmentService;
 import jakarta.validation.Valid;
@@ -44,10 +47,27 @@ public class MonthlyAssessmentController {
                 authentication.getName(), request.subjectId(), request.title(),
                 request.year().shortValue(), request.month().shortValue(),
                 request.assessmentNumber().shortValue(), request.maxMarks(),
-                request.assessmentDate());
+                request.assessmentDate(),
+                new TargetRequest(request.audience(), null, request.batchYear()));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(AssessmentResponse.from(assessment));
     }
+
+    @PutMapping("/api/admin/assessments/{assessmentId}")
+    public AssessmentResponse updateAssessment(Authentication authentication,
+            @PathVariable UUID assessmentId, @Valid @RequestBody AssessmentUpdate request) {
+        return AssessmentResponse.from(monthlyAssessmentService.updateAssessment(
+                authentication.getName(), assessmentId, request.title(), request.maxMarks(),
+                request.assessmentDate(),
+                new TargetRequest(request.audience(), null, request.batchYear())));
+    }
+
+    public record AssessmentUpdate(
+            @NotBlank @Size(max = 200) String title,
+            @NotNull @Positive Integer maxMarks,
+            LocalDate assessmentDate,
+            String audience,
+            Integer batchYear) {}
 
     public record AssessmentRequest(
             @NotNull UUID subjectId,
@@ -56,7 +76,9 @@ public class MonthlyAssessmentController {
             @NotNull @Min(1) @Max(12) Integer month,
             @NotNull @Positive Integer assessmentNumber,
             @NotNull @Positive Integer maxMarks,
-            LocalDate assessmentDate) {}
+            LocalDate assessmentDate,
+            String audience,
+            Integer batchYear) {}
 
     public record AssessmentResponse(
             UUID id,
@@ -68,14 +90,17 @@ public class MonthlyAssessmentController {
             Short month,
             Short assessmentNumber,
             Integer maxMarks,
-            LocalDate assessmentDate) {
+            LocalDate assessmentDate,
+            String audience,
+            Short batchYear) {
         static AssessmentResponse from(MonthlyAssessment assessment) {
             return new AssessmentResponse(
                     assessment.getId(), assessment.getSubject().getId(),
                     assessment.getSubject().getCode(), assessment.getSubject().getName(),
                     assessment.getTitle(), assessment.getAssessmentYear(),
                     assessment.getAssessmentMonth(), assessment.getAssessmentNumber(),
-                    assessment.getMaxMarks(), assessment.getAssessmentDate());
+                    assessment.getMaxMarks(), assessment.getAssessmentDate(),
+                    assessment.getAudience(), assessment.getTargetBatchYear());
         }
     }
 }

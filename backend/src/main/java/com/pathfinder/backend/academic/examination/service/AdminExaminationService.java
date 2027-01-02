@@ -1,5 +1,7 @@
 package com.pathfinder.backend.academic.examination.service;
 
+import com.pathfinder.backend.academic.audience.AudienceService;
+import com.pathfinder.backend.academic.audience.TargetRequest;
 import com.pathfinder.backend.academic.examination.repository.ExaminationResultRepository;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
 import java.math.BigDecimal;
@@ -24,10 +26,14 @@ public class AdminExaminationService {
     private final ExaminationResultRepository resultRepository;
     private final ExamBookingRepository bookingRepository;
 
+    private final AudienceService audiences;
+
     public AdminExaminationService(ExaminationRepository examinationRepository,
             UserRepository userRepository,
             ExaminationResultRepository resultRepository,
-            ExamBookingRepository bookingRepository) {
+            ExamBookingRepository bookingRepository,
+            AudienceService audiences) {
+        this.audiences = audiences;
         this.bookingRepository = bookingRepository;
         this.resultRepository = resultRepository;
         this.examinationRepository = examinationRepository;
@@ -44,7 +50,7 @@ public class AdminExaminationService {
     public Examination create(String email, String title, String description,
             OffsetDateTime startsAt, OffsetDateTime endsAt, String venue,
             Integer capacity, Integer maxMarks,
-            OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt) {
+            OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt, TargetRequest target) {
         User admin = requireAdmin(email);
         if (!endsAt.isAfter(startsAt)) {
             throw new IllegalArgumentException("End time must be after start time.");
@@ -53,6 +59,7 @@ public class AdminExaminationService {
         Examination exam = new Examination(title.trim(), description,
                 startsAt, endsAt, venue.trim(), capacity, maxMarks, admin);
         exam.setBookingWindow(bookingOpensAt, bookingClosesAt);
+        audiences.apply(exam, target);
         return examinationRepository.save(exam);
     }
 
@@ -60,7 +67,7 @@ public class AdminExaminationService {
     public Examination update(String email, UUID id, String title, String description,
             OffsetDateTime startsAt, OffsetDateTime endsAt, String venue,
             Integer capacity, Integer maxMarks,
-            OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt) {
+            OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt, TargetRequest target) {
         requireAdmin(email);
         // Locked so that no booking can slip in while the capacity changes.
         Examination exam = examinationRepository.findByIdForUpdate(id)
@@ -82,6 +89,10 @@ public class AdminExaminationService {
         requireValidWindow(startsAt, bookingOpensAt, bookingClosesAt);
         exam.update(title.trim(), description, startsAt, endsAt, venue.trim(), capacity, maxMarks);
         exam.setBookingWindow(bookingOpensAt, bookingClosesAt);
+        if (target != null && target.audience() != null) {
+            audiences.apply(exam, target);
+            requireNobodyExcluded(exam);
+        }
         return exam;
     }
 
@@ -103,6 +114,19 @@ public class AdminExaminationService {
         }
         exam.changeStatus(status);
         return exam;
+    }
+
+    /** A change of audience may not strand a student who has a seat or marks. Rolls back if it would. */
+    private void requireNobodyExcluded(Examination exam) {
+        boolean booked = bookingRepository.findAllByExaminationIdOrderByBookedAtAsc(exam.getId()).stream()
+                .filter(booking -> !"CANCELLED".equals(booking.getStatus()))
+                .anyMatch(booking -> !audiences.includes(exam, booking.getStudent().getId()));
+        boolean marked = resultRepository.findAllByExaminationId(exam.getId()).stream()
+                .anyMatch(result -> !audiences.includes(exam, result.getStudent().getId()));
+        if (booked || marked) {
+            throw new IllegalArgumentException(
+                    "Students with a booking or a result would no longer be included in this audience.");
+        }
     }
 
     private static void requireValidWindow(OffsetDateTime startsAt, OffsetDateTime opensAt,

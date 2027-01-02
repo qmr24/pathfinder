@@ -42,7 +42,8 @@ export default function AdminAttendance() {
   }
 
   return <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
-    <h2 className="text-lg font-semibold text-navy-900">Class attendance</h2>
+    <h2 className="text-xl font-semibold text-navy-900">Class attendance</h2>
+    <p className="mt-2 text-sm text-gray-600">Choose a subject, add the class, then mark each student. Late counts as attending; excused classes are left out of the percentage.</p>
     <LoadState loading={subjects.loading} error={subjects.error} onRetry={subjects.reload} what="subjects" />
     {subjects.data?.length === 0 && <p className="mt-3 text-sm text-gray-600">Add a subject first.</p>}
     {subjects.data && subjects.data.length > 0 && <label className={`${labelClass} mt-3 sm:max-w-md`}>Subject
@@ -94,7 +95,7 @@ function Roster({ session }: { session: Session }) {
   return <form aria-label="Attendance register" onSubmit={save} className="mt-4 border-t border-gray-100 pt-4">
     <h3 className="font-medium text-navy-900">Register: {session.title}, {session.date}</h3>
     <LoadState loading={loading} error={error} onRetry={reload} what="the register" />
-    {data?.length === 0 && <p className="py-3 text-sm text-gray-600">No active students are enrolled in this subject.</p>}
+    {data?.length === 0 && <p className="py-3 text-sm text-gray-600">No active students are enrolled in this subject. Assign them under Students.</p>}
     <ul className="divide-y divide-gray-100">
       {data?.map((entry) => <li key={entry.studentProfileId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
         <span className="min-w-0 break-all">{entry.name} ({entry.email})</span>

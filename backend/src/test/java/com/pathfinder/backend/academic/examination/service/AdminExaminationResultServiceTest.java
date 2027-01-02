@@ -27,6 +27,7 @@ class AdminExaminationResultServiceTest {
     @Mock private StudentProfileRepository studentProfileRepository;
     @Mock private ExaminationRepository examinationRepository;
     @Mock private ExaminationResultRepository resultRepository;
+    @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
     @InjectMocks private AdminExaminationResultService service;
 
     @Test
@@ -62,6 +63,8 @@ class AdminExaminationResultServiceTest {
                 .thenReturn(Optional.empty());
         when(resultRepository.save(any(ExaminationResult.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(audienceService.includes(exam, studentId)).thenReturn(true);
 
         ExaminationResult result = service.save("admin@example.com", examinationId,
                 "student@example.com", new BigDecimal("82.50"), "A", true);

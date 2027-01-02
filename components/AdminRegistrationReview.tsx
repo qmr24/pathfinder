@@ -35,10 +35,10 @@ export default function AdminRegistrationReview() {
           <div className="min-w-0 break-words">
             <h3 className="font-medium text-navy-900">{application.firstName} {application.lastName}</h3>
             <p className="mt-1 text-sm text-gray-600">{application.email}</p>
-            <p className="mt-2 text-xs text-gray-600">NIC: {application.nic ?? "—"} · School: {application.school ?? "—"} · A/L year: {application.alExamYear ?? "—"}</p>
-            <p className="mt-1 text-xs text-gray-600">Born: {application.dateOfBirth ?? "—"} · Phone: {application.phoneNumber ?? "—"}</p>
-            {application.address && <p className="mt-1 text-xs text-gray-600">Address: {application.address}</p>}
-            <p className="mt-1 text-xs text-gray-600">Submitted {new Date(application.submittedAt).toLocaleString()}</p>
+            <p className="mt-2 text-sm text-gray-600">NIC: {application.nic ?? "—"} · School: {application.school ?? "—"} · A/L year: {application.alExamYear ?? "—"}</p>
+            <p className="mt-1 text-sm text-gray-600">Born: {application.dateOfBirth ?? "—"} · Phone: {application.phoneNumber ?? "—"}</p>
+            {application.address && <p className="mt-1 text-sm text-gray-600">Address: {application.address}</p>}
+            <p className="mt-1 text-sm text-gray-600">Submitted {new Date(application.submittedAt).toLocaleString()}</p>
           </div>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => review(application, "APPROVED")} className={primaryButton}>Approve</button>

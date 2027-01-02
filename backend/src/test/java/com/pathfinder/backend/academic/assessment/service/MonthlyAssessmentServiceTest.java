@@ -23,6 +23,8 @@ class MonthlyAssessmentServiceTest {
     @Mock private MonthlyAssessmentRepository assessmentRepository;
     @Mock private SubjectRepository subjectRepository;
     @Mock private UserRepository userRepository;
+    @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
+    @Mock private com.pathfinder.backend.academic.marks.repository.MonthlyMarkRepository markRepository;
     @InjectMocks private MonthlyAssessmentService service;
 
     @Test
@@ -42,13 +44,14 @@ class MonthlyAssessmentServiceTest {
         Subject subject = new Subject("ACC", "Accounting", null);
         when(subjectRepository.findById(subjectId)).thenReturn(Optional.of(subject));
         when(assessmentRepository
-                .existsBySubjectIdAndAssessmentYearAndAssessmentMonthAndAssessmentNumber(
+                .findAllBySubjectIdAndAssessmentYearAndAssessmentMonthAndAssessmentNumber(
                         subjectId, (short) 2026, (short) 6, (short) 1))
-                .thenReturn(true);
+                .thenReturn(java.util.List.of(new com.pathfinder.backend.academic.assessment.entity.MonthlyAssessment(
+                        subject, "Earlier", (short) 2026, (short) 6, (short) 1, 100, null)));
 
         assertThrows(IllegalArgumentException.class, () -> service.createAssessment(
                 "admin@example.com", subjectId, "Monthly test", (short) 2026,
-                (short) 6, (short) 1, 100, null));
+                (short) 6, (short) 1, 100, null, null));
         verify(assessmentRepository, never()).save(any());
     }
 }

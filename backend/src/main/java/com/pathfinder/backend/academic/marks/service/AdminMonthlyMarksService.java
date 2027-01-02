@@ -1,11 +1,12 @@
 package com.pathfinder.backend.academic.marks.service;
 
+import com.pathfinder.backend.academic.audience.AudienceService;
+import com.pathfinder.backend.academic.audience.Targeted;
 import com.pathfinder.backend.academic.assessment.entity.MonthlyAssessment;
 import com.pathfinder.backend.academic.assessment.repository.MonthlyAssessmentRepository;
 import com.pathfinder.backend.academic.enrolment.repository.StudentSubjectRepository;
 import com.pathfinder.backend.academic.marks.entity.MonthlyMark;
 import com.pathfinder.backend.academic.marks.repository.MonthlyMarkRepository;
-import com.pathfinder.backend.academic.subject.entity.Subject;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
 import com.pathfinder.backend.student.entity.StudentProfile;
 import com.pathfinder.backend.student.repository.StudentProfileRepository;
@@ -27,12 +28,16 @@ public class AdminMonthlyMarksService {
     private final StudentSubjectRepository studentSubjectRepository;
     private final MonthlyMarkRepository monthlyMarkRepository;
 
+    private final AudienceService audiences;
+
     public AdminMonthlyMarksService(
             UserRepository userRepository,
             MonthlyAssessmentRepository assessmentRepository,
             StudentProfileRepository studentProfileRepository,
             StudentSubjectRepository studentSubjectRepository,
-            MonthlyMarkRepository monthlyMarkRepository) {
+            MonthlyMarkRepository monthlyMarkRepository,
+            AudienceService audiences) {
+        this.audiences = audiences;
         this.userRepository = userRepository;
         this.assessmentRepository = assessmentRepository;
         this.studentProfileRepository = studentProfileRepository;
@@ -44,11 +49,9 @@ public class AdminMonthlyMarksService {
     public List<RosterMark> getRoster(String adminEmail, UUID assessmentId) {
         requireAdmin(adminEmail);
         MonthlyAssessment assessment = findAssessment(assessmentId);
-        return studentSubjectRepository
-                .findAllBySubjectIdAndActiveTrue(assessment.getSubject().getId())
-                .stream()
-                .map(enrolment -> {
-                    StudentProfile profile = enrolment.getStudentProfile();
+        return candidates(assessment).stream()
+                .filter(profile -> audiences.includes(assessment, profile))
+                .map(profile -> {
                     MonthlyMark mark = monthlyMarkRepository
                             .findByStudentProfileIdAndAssessmentId(profile.getId(), assessmentId)
                             .orElse(null);
@@ -60,6 +63,17 @@ public class AdminMonthlyMarksService {
                             mark == null ? null : mark.getRemarks());
                 })
                 .toList();
+    }
+
+    /** Subject assessments start from the enrolments; others from every active student. */
+    private List<StudentProfile> candidates(MonthlyAssessment assessment) {
+        String audience = assessment.getAudience();
+        if (Targeted.SUBJECT.equals(audience) || Targeted.SUBJECT_BATCH.equals(audience)) {
+            return studentSubjectRepository
+                    .findAllBySubjectIdAndActiveTrue(assessment.getSubject().getId())
+                    .stream().map(enrolment -> enrolment.getStudentProfile()).toList();
+        }
+        return studentProfileRepository.findAllActiveStudents();
     }
 
     @Transactional
@@ -83,11 +97,9 @@ public class AdminMonthlyMarksService {
                 || !"STUDENT".equals(profile.getUser().getRole())) {
             throw new IllegalArgumentException("An active student account is required.");
         }
-        Subject subject = assessment.getSubject();
-        if (!studentSubjectRepository.existsByStudentProfileIdAndSubjectIdAndActiveTrue(
-                studentProfileId, subject.getId())) {
+        if (!audiences.includes(assessment, profile)) {
             throw new IllegalArgumentException(
-                    "The student must be actively enrolled in this subject.");
+                    "This assessment is not for this student. Check their batch and subject enrolment.");
         }
 
         MonthlyMark mark = monthlyMarkRepository
@@ -108,17 +120,15 @@ public class AdminMonthlyMarksService {
         List<MonthlyMark> marks = monthlyMarkRepository.findAllByAssessmentId(assessmentId);
         if (published) {
             List<String> unenrolled = marks.stream()
-                    .filter(mark -> !studentSubjectRepository
-                            .existsByStudentProfileIdAndSubjectIdAndActiveTrue(
-                                    mark.getStudentProfile().getId(), assessment.getSubject().getId()))
+                    .filter(mark -> !audiences.includes(assessment, mark.getStudentProfile()))
                     .map(mark -> mark.getStudentProfile().getFirstName() + " "
                             + mark.getStudentProfile().getLastName())
                     .toList();
             if (!unenrolled.isEmpty()) {
                 throw new IllegalArgumentException(
-                        "These students have marks but are no longer enrolled: "
+                        "These students have marks but are no longer included in this assessment: "
                                 + String.join(", ", unenrolled)
-                                + ". Enrol them again before publishing.");
+                                + ". Check their batch and subject enrolment before publishing.");
             }
         }
         for (MonthlyMark mark : marks) {

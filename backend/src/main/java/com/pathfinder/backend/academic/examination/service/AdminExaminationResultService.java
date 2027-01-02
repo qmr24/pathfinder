@@ -1,5 +1,6 @@
 package com.pathfinder.backend.academic.examination.service;
 
+import com.pathfinder.backend.academic.audience.AudienceService;
 import java.util.Optional;
 import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.entity.ExaminationResult;
@@ -25,10 +26,16 @@ public class AdminExaminationResultService {
     private final ExaminationRepository examinationRepository;
     private final ExaminationResultRepository resultRepository;
 
+    private final AudienceService audiences;
+
+    public record EligibleStudent(String email, String firstName, String lastName) {}
+
     public AdminExaminationResultService(UserRepository userRepository,
             StudentProfileRepository studentProfileRepository,
             ExaminationRepository examinationRepository,
-            ExaminationResultRepository resultRepository) {
+            ExaminationResultRepository resultRepository,
+            AudienceService audiences) {
+        this.audiences = audiences;
         this.userRepository = userRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.examinationRepository = examinationRepository;
@@ -66,6 +73,9 @@ public class AdminExaminationResultService {
         if (!"ACTIVE".equals(student.getAccountStatus()) && (published || existing.isEmpty())) {
             throw new IllegalArgumentException("An active student account is required.");
         }
+        if (existing.isEmpty() && !audiences.includes(exam, student.getId())) {
+            throw new IllegalArgumentException("This examination is not for this student.");
+        }
         ExaminationResult result = existing.orElseGet(() -> new ExaminationResult(exam, student, admin,
                         marks, normalize(grade)));
         if ("PUBLISHED".equals(result.getStatus()) && published) {
@@ -74,6 +84,18 @@ public class AdminExaminationResultService {
         result.updateMarks(marks, normalize(grade), admin);
         if (published) result.publish(); else result.unpublish();
         return resultRepository.save(result);
+    }
+
+    /** Active students this examination is for: those a result can be entered for. */
+    @Transactional(readOnly = true)
+    public List<EligibleStudent> eligibleStudents(String adminEmail, UUID examinationId) {
+        requireAdmin(adminEmail);
+        Examination exam = requireExamination(examinationId);
+        return studentProfileRepository.findAllActiveStudents().stream()
+                .filter(profile -> audiences.includes(exam, profile))
+                .map(profile -> new EligibleStudent(profile.getUser().getEmail(),
+                        profile.getFirstName(), profile.getLastName()))
+                .toList();
     }
 
     private Examination requireExamination(UUID id) {

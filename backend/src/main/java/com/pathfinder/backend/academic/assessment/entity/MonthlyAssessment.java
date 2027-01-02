@@ -1,5 +1,6 @@
 package com.pathfinder.backend.academic.assessment.entity;
 
+import com.pathfinder.backend.academic.audience.Targeted;
 import com.pathfinder.backend.academic.subject.entity.Subject;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -10,21 +11,8 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(
-    name = "monthly_assessments",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uq_monthly_assessment",
-            columnNames = {
-                "subject_id",
-                "assessment_year",
-                "assessment_month",
-                "assessment_number"
-            }
-        )
-    }
-)
-public class MonthlyAssessment {
+@Table(name = "monthly_assessments")
+public class MonthlyAssessment implements Targeted {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -51,6 +39,12 @@ public class MonthlyAssessment {
 
     @Column(name = "assessment_date")
     private LocalDate assessmentDate;
+
+    @Column(name = "audience", nullable = false, length = 20)
+    private String audience = Targeted.SUBJECT;
+
+    @Column(name = "target_batch_year")
+    private Short targetBatchYear;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -132,5 +126,14 @@ public class MonthlyAssessment {
 
     public void setAssessmentDate(LocalDate assessmentDate) {
         this.assessmentDate = assessmentDate;
+    }
+
+    @Override public String getAudience() { return audience; }
+    @Override public Short getTargetBatchYear() { return targetBatchYear; }
+
+    /** The subject of an assessment is fixed when it is created. */
+    @Override public void target(String audience, Subject subject, Short batchYear) {
+        this.audience = audience;
+        this.targetBatchYear = batchYear;
     }
 }

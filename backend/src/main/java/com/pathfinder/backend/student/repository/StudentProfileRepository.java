@@ -17,6 +17,15 @@ public interface StudentProfileRepository
     @EntityGraph(attributePaths = "user")
     Optional<StudentProfile> findByUserId(UUID userId);
 
+    @EntityGraph(attributePaths = "user")
+    @Query("""
+            select profile from StudentProfile profile
+            join profile.user user
+            where user.role = 'STUDENT' and user.accountStatus = 'ACTIVE'
+            order by profile.firstName, profile.lastName
+            """)
+    List<StudentProfile> findAllActiveStudents();
+
     boolean existsByNicIgnoreCase(String nic);
 
     boolean existsByUserId(UUID userId);

@@ -32,11 +32,11 @@ class StudyMaterialControllerTest {
 
     @Test
     void studentCanRetrievePublishedResourceMetadata() throws Exception {
-        when(service.listForStudent()).thenReturn(java.util.List.of());
+        when(service.listForStudent("student")).thenReturn(java.util.List.of());
 
         mockMvc.perform(get("/api/student/resources").with(user("student").roles("STUDENT")))
                 .andExpect(status().isOk());
-        verify(service).listForStudent();
+        verify(service).listForStudent("student");
     }
 
     @Test
@@ -58,7 +58,7 @@ class StudyMaterialControllerTest {
         User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
         StudyMaterial material = new StudyMaterial("Notes", null, "notes.pdf",
                 "https://drive.google.com/file/d/example/view", "application/pdf", 10L, null, admin);
-        when(service.create(eq("admin"), any(), any(), any(), any(), any(), any(), any(), anyBoolean()))
+        when(service.create(eq("admin"), any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
                 .thenReturn(material);
 
         mockMvc.perform(post("/api/admin/resources").with(user("admin").roles("ADMIN")).with(csrf())
@@ -71,7 +71,7 @@ class StudyMaterialControllerTest {
                 .andExpect(status().isCreated());
         verify(service).create(eq("admin"), eq("Notes"), isNull(), eq("notes.pdf"),
                 eq("https://drive.google.com/file/d/example/view"), eq("application/pdf"),
-                eq(10L), isNull(), eq(false));
+                eq(10L), isNull(), eq(false), any());
     }
 
     @Test

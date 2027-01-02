@@ -1,5 +1,7 @@
 package com.pathfinder.backend.resource.entity;
 
+import com.pathfinder.backend.academic.audience.Targeted;
+import com.pathfinder.backend.academic.subject.entity.Subject;
 import com.pathfinder.backend.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +20,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "study_materials")
-public class StudyMaterial {
+public class StudyMaterial implements Targeted {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -42,6 +44,16 @@ public class StudyMaterial {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "uploaded_by", nullable = false)
     private User uploadedBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_id")
+    private Subject subject;
+
+    @Column(name = "audience", nullable = false, length = 20)
+    private String audience = Targeted.ALL;
+
+    @Column(name = "target_batch_year")
+    private Short targetBatchYear;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -86,4 +98,13 @@ public class StudyMaterial {
     }
 
     public void setPublished(boolean published) { this.published = published; }
+
+    @Override public String getAudience() { return audience; }
+    @Override public Short getTargetBatchYear() { return targetBatchYear; }
+    @Override public Subject getSubject() { return subject; }
+    @Override public void target(String audience, Subject subject, Short batchYear) {
+        this.audience = audience;
+        this.subject = subject;
+        this.targetBatchYear = batchYear;
+    }
 }

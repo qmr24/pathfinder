@@ -36,6 +36,12 @@ public class AdminExaminationResultController {
                 .map(ResultResponse::from).toList();
     }
 
+    @GetMapping("/api/admin/examinations/{examinationId}/eligible-students")
+    public List<AdminExaminationResultService.EligibleStudent> eligibleStudents(
+            Authentication authentication, @PathVariable UUID examinationId) {
+        return service.eligibleStudents(authentication.getName(), examinationId);
+    }
+
     @PostMapping("/api/admin/examinations/{examinationId}/results")
     public ResponseEntity<ResultResponse> save(Authentication authentication,
             @PathVariable UUID examinationId, @Valid @RequestBody ResultRequest request) {

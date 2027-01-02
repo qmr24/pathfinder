@@ -1,5 +1,7 @@
 package com.pathfinder.backend.resource.service;
 
+import com.pathfinder.backend.academic.audience.AudienceService;
+import com.pathfinder.backend.academic.audience.TargetRequest;
 import com.pathfinder.backend.exception.ResourceNotFoundException;
 import com.pathfinder.backend.resource.entity.StudyMaterial;
 import com.pathfinder.backend.resource.repository.StudyMaterialRepository;
@@ -17,8 +19,11 @@ public class StudyMaterialService {
     private final StudyMaterialRepository materialRepository;
     private final UserRepository userRepository;
 
+    private final AudienceService audiences;
+
     public StudyMaterialService(StudyMaterialRepository materialRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository, AudienceService audiences) {
+        this.audiences = audiences;
         this.materialRepository = materialRepository;
         this.userRepository = userRepository;
     }
@@ -30,30 +35,38 @@ public class StudyMaterialService {
     }
 
     @Transactional(readOnly = true)
-    public List<StudyMaterial> listForStudent() {
-        return materialRepository.findAllByPublishedTrueOrderByCreatedAtDesc();
+    public List<StudyMaterial> listForStudent(String email) {
+        User student = userRepository.findByEmail(email)
+                .filter(user -> "STUDENT".equals(user.getRole()))
+                .orElseThrow(() -> new AccessDeniedException("Student account required."));
+        AudienceService.Scope scope = audiences.scopeOf(student.getId());
+        return materialRepository.findAllByPublishedTrueOrderByCreatedAtDesc().stream()
+                .filter(scope::includes)
+                .toList();
     }
 
     @Transactional
     public StudyMaterial create(String email, String title, String description,
             String fileName, String filePath, String fileType, Long fileSize,
-            String category, boolean published) {
+            String category, boolean published, TargetRequest target) {
         User admin = requireAdmin(email);
         StudyMaterial material = new StudyMaterial(title.trim(), normalize(description),
                 fileName.trim(), filePath.trim(), fileType.trim(), fileSize,
                 normalize(category), admin);
         material.setPublished(published);
+        audiences.apply(material, target);
         return materialRepository.save(material);
     }
 
     @Transactional
     public StudyMaterial update(String email, UUID id, String title, String description,
             String fileName, String filePath, String fileType, Long fileSize,
-            String category) {
+            String category, TargetRequest target) {
         requireAdmin(email);
         StudyMaterial material = find(id);
         material.update(title.trim(), normalize(description), fileName.trim(),
                 filePath.trim(), fileType.trim(), fileSize, normalize(category));
+        audiences.apply(material, target);
         return materialRepository.save(material);
     }
 

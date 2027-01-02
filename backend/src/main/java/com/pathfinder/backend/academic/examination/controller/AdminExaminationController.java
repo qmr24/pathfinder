@@ -1,5 +1,6 @@
 package com.pathfinder.backend.academic.examination.controller;
 
+import com.pathfinder.backend.academic.audience.TargetRequest;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import com.pathfinder.backend.academic.examination.entity.Examination;
@@ -41,7 +42,7 @@ public class AdminExaminationController {
         Examination exam = service.create(authentication.getName(), request.title(),
                 request.description(), request.startsAt(), request.endsAt(),
                 request.venue(), request.capacity(), request.maxMarks(),
-                request.bookingOpensAt(), request.bookingClosesAt());
+                request.bookingOpensAt(), request.bookingClosesAt(), request.target());
         return ResponseEntity.status(HttpStatus.CREATED).body(ExaminationResponse.from(exam));
     }
 
@@ -51,7 +52,7 @@ public class AdminExaminationController {
         return ExaminationResponse.from(service.update(authentication.getName(), examinationId,
                 request.title(), request.description(), request.startsAt(), request.endsAt(),
                 request.venue(), request.capacity(), request.maxMarks(),
-                request.bookingOpensAt(), request.bookingClosesAt()));
+                request.bookingOpensAt(), request.bookingClosesAt(), request.target()));
     }
 
     @PutMapping("/api/admin/examinations/{examinationId}/status")
@@ -72,16 +73,26 @@ public class AdminExaminationController {
             @NotNull @Positive Integer capacity,
             @NotNull @Positive Integer maxMarks,
             OffsetDateTime bookingOpensAt,
-            OffsetDateTime bookingClosesAt) {}
+            OffsetDateTime bookingClosesAt,
+            String audience, UUID subjectId, Integer batchYear) {
+        TargetRequest target() {
+            return new TargetRequest(audience, subjectId, batchYear);
+        }
+    }
 
     public record ExaminationResponse(UUID id, String title, String description,
             OffsetDateTime startsAt, OffsetDateTime endsAt, String venue, Integer capacity,
-            Integer maxMarks, String status, OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt) {
+            Integer maxMarks, String status, OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt,
+            String audience, UUID subjectId, String subjectCode, String subjectName, Short batchYear) {
         static ExaminationResponse from(Examination exam) {
             return new ExaminationResponse(exam.getId(), exam.getTitle(), exam.getDescription(),
                     exam.getStartsAt(), exam.getEndsAt(), exam.getVenue(), exam.getCapacity(),
                     exam.getMaxMarks(), exam.getStatus(),
-                    exam.getBookingOpensAt(), exam.getBookingClosesAt());
+                    exam.getBookingOpensAt(), exam.getBookingClosesAt(), exam.getAudience(),
+                    exam.getSubject() == null ? null : exam.getSubject().getId(),
+                    exam.getSubject() == null ? null : exam.getSubject().getCode(),
+                    exam.getSubject() == null ? null : exam.getSubject().getName(),
+                    exam.getTargetBatchYear());
         }
     }
 }

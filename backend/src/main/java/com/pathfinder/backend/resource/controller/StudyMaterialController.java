@@ -1,5 +1,6 @@
 package com.pathfinder.backend.resource.controller;
 
+import com.pathfinder.backend.academic.audience.TargetRequest;
 import com.pathfinder.backend.resource.entity.StudyMaterial;
 import com.pathfinder.backend.resource.service.StudyMaterialService;
 import jakarta.validation.Valid;
@@ -10,7 +11,6 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.AssertTrue;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,8 +40,8 @@ public class StudyMaterialController {
     }
 
     @GetMapping("/api/student/resources")
-    public List<ResourceResponse> studentList() {
-        return service.listForStudent().stream().map(ResourceResponse::from).toList();
+    public List<ResourceResponse> studentList(Authentication authentication) {
+        return service.listForStudent(authentication.getName()).stream().map(ResourceResponse::from).toList();
     }
 
     @PostMapping("/api/admin/resources")
@@ -49,7 +49,8 @@ public class StudyMaterialController {
             @Valid @RequestBody ResourceRequest request) {
         StudyMaterial resource = service.create(authentication.getName(), request.title(),
                 request.description(), request.fileName(), request.filePath(), request.fileType(),
-                request.fileSize(), request.category(), request.published());
+                request.fileSize(), request.category(), request.published(),
+                new TargetRequest(request.audience(), request.subjectId(), request.batchYear()));
         return ResponseEntity.status(HttpStatus.CREATED).body(ResourceResponse.from(resource));
     }
 
@@ -58,7 +59,8 @@ public class StudyMaterialController {
             @Valid @RequestBody ResourceUpdateRequest request) {
         return ResourceResponse.from(service.update(authentication.getName(), id,
                 request.title(), request.description(), request.fileName(), request.filePath(),
-                request.fileType(), request.fileSize(), request.category()));
+                request.fileType(), request.fileSize(), request.category(),
+                new TargetRequest(request.audience(), request.subjectId(), request.batchYear())));
     }
 
     @PatchMapping("/api/admin/resources/{id}/publication")
@@ -81,7 +83,8 @@ public class StudyMaterialController {
             @NotBlank @Size(max = 100) String fileType,
             @NotNull @Positive Long fileSize,
             @Size(max = 100) String category,
-            boolean published) {
+            boolean published,
+            String audience, UUID subjectId, Integer batchYear) {
         @AssertTrue(message = "Use a valid external HTTPS URL.")
         public boolean isFilePathValid() { return ExternalHttpsUrl.isValid(filePath); }
     }
@@ -93,7 +96,8 @@ public class StudyMaterialController {
             @NotBlank @Size(max = 500) String filePath,
             @NotBlank @Size(max = 100) String fileType,
             @NotNull @Positive Long fileSize,
-            @Size(max = 100) String category) {
+            @Size(max = 100) String category,
+            String audience, UUID subjectId, Integer batchYear) {
         @AssertTrue(message = "Use a valid external HTTPS URL.")
         public boolean isFilePathValid() { return ExternalHttpsUrl.isValid(filePath); }
     }
@@ -102,12 +106,17 @@ public class StudyMaterialController {
 
     public record ResourceResponse(UUID id, String title, String description,
             String fileName, String filePath, String fileType, Long fileSize,
-            String category, boolean published, OffsetDateTime createdAt) {
+            String category, boolean published, OffsetDateTime createdAt,
+            String audience, UUID subjectId, String subjectCode, String subjectName, Short batchYear) {
         static ResourceResponse from(StudyMaterial resource) {
             return new ResourceResponse(resource.getId(), resource.getTitle(),
                     resource.getDescription(), resource.getFileName(), resource.getFilePath(),
                     resource.getFileType(), resource.getFileSize(), resource.getCategory(),
-                    resource.isPublished(), resource.getCreatedAt());
+                    resource.isPublished(), resource.getCreatedAt(), resource.getAudience(),
+                    resource.getSubject() == null ? null : resource.getSubject().getId(),
+                    resource.getSubject() == null ? null : resource.getSubject().getCode(),
+                    resource.getSubject() == null ? null : resource.getSubject().getName(),
+                    resource.getTargetBatchYear());
         }
     }
 }

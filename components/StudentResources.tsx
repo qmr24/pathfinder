@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 type Resource = {
   id: string; title: string; description: string | null; fileName: string;
-  filePath: string; fileSize: number; category: string | null;
+  filePath: string; fileSize: number; category: string | null; subjectName: string | null;
 };
 
 const categories = ["all", "notes", "past_papers", "model_papers", "revision", "other"];
@@ -39,7 +39,7 @@ export default function StudentResources() {
   return <div className="mx-auto max-w-5xl px-6 py-16">
     <div className="mb-10">
       <h1 className="mb-2 font-display text-4xl text-navy-900">Study Resources</h1>
-      <p className="text-gray-600">Published notes, past papers, and revision materials hosted by external providers.</p>
+      <p className="text-gray-600">Notes, past papers and revision materials published for you, based on your batch and subjects.</p>
       <p className="mt-2 text-sm text-gray-600">PathFinder sign-in controls access to the resource list. Access to each file depends on its sharing permissions with the external provider.</p>
     </div>
     {loading && <p className="py-10 text-center text-sm text-gray-600">Loading resources…</p>}
@@ -57,7 +57,7 @@ export default function StudentResources() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((resource) => <article key={resource.id} className="flex flex-col gap-3 rounded-lg border border-gray-200 p-5">
             <span className="self-start rounded bg-navy-50 px-2 py-1 text-xs font-medium text-navy-700">{(resource.category ?? "other").replaceAll("_", " ")}</span>
-            <div className="flex-1"><h2 className="font-semibold text-navy-900">{resource.title}</h2>{resource.description && <p className="mt-1 text-xs leading-relaxed text-gray-600">{resource.description}</p>}</div>
+            <div className="flex-1"><h2 className="font-semibold text-navy-900">{resource.title}</h2>{resource.subjectName && <p className="text-sm text-gray-700">{resource.subjectName}</p>}{resource.description && <p className="mt-1 text-sm leading-relaxed text-gray-600">{resource.description}</p>}</div>
             <a href={resource.filePath} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="text-sm font-medium text-navy-700 hover:text-navy-900">Open externally: {resource.fileName}</a>
           </article>)}
         </div>}

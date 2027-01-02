@@ -1,5 +1,7 @@
 package com.pathfinder.backend.academic.examination.entity;
 
+import com.pathfinder.backend.academic.audience.Targeted;
+import com.pathfinder.backend.academic.subject.entity.Subject;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -16,7 +18,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "examinations")
-public class Examination {
+public class Examination implements Targeted {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -61,6 +63,16 @@ public class Examination {
 
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_id")
+    private Subject subject;
+
+    @Column(name = "audience", nullable = false, length = 20)
+    private String audience = Targeted.ALL;
+
+    @Column(name = "target_batch_year")
+    private Short targetBatchYear;
 
     protected Examination() {}
 
@@ -113,4 +125,13 @@ public class Examination {
     public Integer getMaxMarks() { return maxMarks; }
     public String getStatus() { return status; }
     public OffsetDateTime getStartsAt() { return startsAt; }
+
+    @Override public String getAudience() { return audience; }
+    @Override public Short getTargetBatchYear() { return targetBatchYear; }
+    @Override public Subject getSubject() { return subject; }
+    @Override public void target(String audience, Subject subject, Short batchYear) {
+        this.audience = audience;
+        this.subject = subject;
+        this.targetBatchYear = batchYear;
+    }
 }

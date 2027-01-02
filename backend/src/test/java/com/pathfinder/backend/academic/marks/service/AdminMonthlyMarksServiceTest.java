@@ -4,7 +4,6 @@ import com.pathfinder.backend.academic.assessment.entity.MonthlyAssessment;
 import com.pathfinder.backend.academic.assessment.repository.MonthlyAssessmentRepository;
 import com.pathfinder.backend.academic.enrolment.repository.StudentSubjectRepository;
 import com.pathfinder.backend.academic.marks.repository.MonthlyMarkRepository;
-import com.pathfinder.backend.academic.subject.entity.Subject;
 import com.pathfinder.backend.student.repository.StudentProfileRepository;
 import com.pathfinder.backend.student.entity.StudentProfile;
 import com.pathfinder.backend.user.entity.User;
@@ -29,6 +28,7 @@ class AdminMonthlyMarksServiceTest {
     @Mock private StudentProfileRepository studentProfileRepository;
     @Mock private StudentSubjectRepository studentSubjectRepository;
     @Mock private MonthlyMarkRepository monthlyMarkRepository;
+    @Mock private com.pathfinder.backend.academic.audience.AudienceService audienceService;
     @InjectMocks private AdminMonthlyMarksService service;
 
     @Test
@@ -50,20 +50,15 @@ class AdminMonthlyMarksServiceTest {
     void rejectsMarkForStudentNotEnrolledInSubject() {
         UUID assessmentId = UUID.randomUUID();
         UUID profileId = UUID.randomUUID();
-        UUID subjectId = UUID.randomUUID();
         User admin = new User("admin@example.com", "ADMIN", "ACTIVE");
         MonthlyAssessment assessment = mock(MonthlyAssessment.class);
-        Subject subject = new Subject("ACC", "Accounting", null);
-        org.springframework.test.util.ReflectionTestUtils.setField(subject, "id", subjectId);
         when(userRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
         when(assessmentRepository.findById(assessmentId)).thenReturn(Optional.of(assessment));
         when(assessment.getMaxMarks()).thenReturn(100);
-        when(assessment.getSubject()).thenReturn(subject);
         StudentProfile profile = mock(StudentProfile.class);
         when(profile.getUser()).thenReturn(new User("student@example.com", "STUDENT", "ACTIVE"));
         when(studentProfileRepository.findById(profileId)).thenReturn(Optional.of(profile));
-        when(studentSubjectRepository.existsByStudentProfileIdAndSubjectIdAndActiveTrue(profileId, subjectId))
-                .thenReturn(false);
+        when(audienceService.includes(assessment, profile)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class, () -> service.saveDraft(
                 "admin@example.com", assessmentId, profileId, new BigDecimal("50"), "B", null));

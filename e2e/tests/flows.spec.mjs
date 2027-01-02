@@ -115,6 +115,7 @@ test("subjects, enrolment and monthly marks", async () => {
   await expect(admin.getByRole("status").filter({ hasText: "Subject created." })).toBeVisible();
   await admin.getByRole("combobox", { name: /^Subject/ }).selectOption({ label: "E2E — Browser Studies" });
   await admin.getByLabel("Assessment title").fill("Unit test one");
+  await admin.getByLabel("Batch", { exact: true }).selectOption("2027");
   await admin.getByRole("button", { name: "Create assessment" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "Assessment created." })).toBeVisible();
 
@@ -149,9 +150,10 @@ test("subjects, enrolment and monthly marks", async () => {
 
 test("examinations and term results", async () => {
   await section("examinations");
-  await admin.getByLabel("Title").fill("Term One Paper");
-  await admin.getByLabel("Starts").fill("2099-03-01T09:00");
-  await admin.getByLabel("Ends").fill("2099-03-01T12:00");
+  await admin.getByLabel("Examination title").fill("Term One Paper");
+  await admin.getByLabel("Examination date").fill("2099-03-01");
+  await admin.getByLabel("Start time").fill("09:00");
+  await admin.getByLabel("End time").fill("12:00");
   await admin.getByLabel("Venue").fill("Main Hall");
   await admin.getByRole("button", { name: "Create examination" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "created as a draft" })).toBeVisible();
@@ -193,14 +195,25 @@ test("class attendance reaches the student", async () => {
 
 test("students book a seat, cancel it and book again", async () => {
   await annPage.goto("/student/dashboard");
-  await annPage.getByRole("button", { name: "Book a seat for Term One Paper" }).click();
+  await annPage.getByRole("button", { name: "Enrol in examination Term One Paper" }).click();
   await expect(annPage.getByRole("status").filter({ hasText: "Seat booked" })).toBeVisible();
   await annPage.getByRole("button", { name: "Cancel booking for Term One Paper" }).click();
   await expect(annPage.getByRole("status").filter({ hasText: "Booking cancelled" })).toBeVisible();
-  await annPage.getByRole("button", { name: "Book a seat for Term One Paper" }).click();
+  await annPage.getByRole("button", { name: "Enrol in examination Term One Paper" }).click();
   await expect(annPage.getByText("You have a seat.")).toBeVisible();
   await section("examinations");
   await expect(admin.getByRole("heading", { name: "Seat bookings (1)" })).toBeVisible();
+});
+
+test("only visitors are offered the application form", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Apply" })).toBeVisible();
+  for (const signedIn of [admin, annPage]) {
+    await signedIn.goto("/");
+    const nav = signedIn.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Apply" })).toHaveCount(0);
+  }
 });
 
 test("password fields can be shown and hidden", async ({ page }) => {
@@ -232,10 +245,10 @@ test("announcements and resources reach students only once published", async () 
   await expect(annPage.getByRole("heading", { name: "Holiday notice" })).toBeVisible();
 
   await section("resources");
-  await admin.getByLabel("Title").fill("Revision notes");
+  await admin.getByLabel("Resource title").fill("Revision notes");
   await admin.getByLabel("File name").fill("notes.pdf");
   await admin.getByLabel("External file link").fill("https://example.com/notes.pdf");
-  await admin.getByLabel("File size in bytes").fill("2048");
+  await admin.getByLabel("File size (MB)").fill("0.5");
   await admin.getByRole("button", { name: "Save draft" }).click();
   await expect(admin.getByRole("status").filter({ hasText: "saved as a draft" })).toBeVisible();
   await admin.getByRole("button", { name: "Publish Revision notes" }).click();
@@ -245,6 +258,24 @@ test("announcements and resources reach students only once published", async () 
   await expect(admin.getByRole("status").filter({ hasText: "Resource updated." })).toBeVisible();
   await annPage.goto("/resources");
   await expect(annPage.getByRole("heading", { name: "Revision notes" })).toBeVisible();
+});
+
+test("each batch sees only its own resources", async () => {
+  await section("resources");
+  await admin.getByLabel("Resource title").fill("Only for 2025");
+  await admin.getByLabel("File name").fill("old.pdf");
+  await admin.getByLabel("External file link").fill("https://example.com/old.pdf");
+  await admin.getByLabel("File size (MB)").fill("1");
+  await admin.getByLabel("Who is this for?").selectOption("BATCH");
+  await admin.getByLabel("Batch", { exact: true }).selectOption("2025");
+  await admin.getByRole("button", { name: "Publish resource" }).click();
+  await expect(admin.getByRole("status").filter({ hasText: "Resource published." })).toBeVisible();
+  // Ann is in the 2027 batch.
+  await annPage.goto("/resources");
+  await expect(annPage.getByRole("heading", { name: "Revision notes" })).toBeVisible();
+  await expect(annPage.getByText("Only for 2025")).toHaveCount(0);
+  const visible = await (await annPage.request.get("/api/student/resources")).json();
+  expect(visible.map((item) => item.title)).not.toContain("Only for 2025");
 });
 
 test("signed-in screens are accessible and fit every screen", async () => {

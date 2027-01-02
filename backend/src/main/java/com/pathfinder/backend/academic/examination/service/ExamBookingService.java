@@ -1,5 +1,6 @@
 package com.pathfinder.backend.academic.examination.service;
 
+import com.pathfinder.backend.academic.audience.AudienceService;
 import com.pathfinder.backend.academic.examination.entity.ExamBooking;
 import com.pathfinder.backend.academic.examination.entity.Examination;
 import com.pathfinder.backend.academic.examination.repository.ExamBookingRepository;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -31,8 +32,11 @@ public class ExamBookingService {
     private final UserRepository users;
     private final StudentProfileRepository profiles;
 
+    private final AudienceService audiences;
+
     public ExamBookingService(ExamBookingRepository bookings, ExaminationRepository examinations,
-            UserRepository users, StudentProfileRepository profiles) {
+            UserRepository users, StudentProfileRepository profiles, AudienceService audiences) {
+        this.audiences = audiences;
         this.bookings = bookings;
         this.examinations = examinations;
         this.users = users;
@@ -42,27 +46,35 @@ public class ExamBookingService {
     public record StudentExam(UUID id, String title, String description, OffsetDateTime startsAt,
             OffsetDateTime endsAt, String venue, Integer capacity, Integer maxMarks, String status,
             OffsetDateTime bookingOpensAt, OffsetDateTime bookingClosesAt, long seatsLeft,
-            boolean bookingOpen, String bookingStatus) {}
+            boolean bookingOpen, String bookingStatus,
+            String subjectCode, String subjectName) {}
 
     public record Booking(UUID id, String studentEmail, String studentName, String status,
             OffsetDateTime bookedAt) {}
 
-    /** Upcoming published examinations, plus cancelled ones the student had booked. */
+    /**
+     * Upcoming published examinations meant for this student, and every examination they have
+     * booked (past and cancelled ones included). Drafts are never shown.
+     */
     @Transactional(readOnly = true)
     public List<StudentExam> forStudent(String email) {
         User student = requireStudent(email);
         OffsetDateTime now = OffsetDateTime.now();
+        AudienceService.Scope scope = audiences.scopeOf(student.getId());
         Map<UUID, ExamBooking> own = bookings.findAllByStudentId(student.getId()).stream()
                 .collect(Collectors.toMap(booking -> booking.getExamination().getId(), Function.identity()));
-        List<Examination> visible = new ArrayList<>(
-                examinations.findAllByStatusAndEndsAtAfterOrderByStartsAtAsc("PUBLISHED", now));
+        Map<UUID, Examination> visible = new LinkedHashMap<>();
+        examinations.findAllByStatusAndEndsAtAfterOrderByStartsAtAsc("PUBLISHED", now).stream()
+                .filter(scope::includes)
+                .forEach(exam -> visible.put(exam.getId(), exam));
         own.values().stream()
-                .filter(booking -> !"CANCELLED".equals(booking.getStatus()))
                 .map(ExamBooking::getExamination)
-                .filter(exam -> "CANCELLED".equals(exam.getStatus()) && exam.getEndsAt().isAfter(now))
-                .forEach(visible::add);
-        visible.sort(Comparator.comparing(Examination::getStartsAt));
-        return visible.stream().map(exam -> view(exam, own.get(exam.getId()), now)).toList();
+                .filter(exam -> !"DRAFT".equals(exam.getStatus()))
+                .forEach(exam -> visible.put(exam.getId(), exam));
+        return visible.values().stream()
+                .sorted(Comparator.comparing(Examination::getStartsAt))
+                .map(exam -> view(exam, own.get(exam.getId()), now, scope.includes(exam)))
+                .toList();
     }
 
     @Transactional
@@ -71,7 +83,8 @@ public class ExamBookingService {
         Examination exam = examinations.findByIdForUpdate(examinationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Examination not found."));
         OffsetDateTime now = OffsetDateTime.now();
-        if (!"PUBLISHED".equals(exam.getStatus())) {
+        // An examination for other students looks exactly like one that does not exist.
+        if (!"PUBLISHED".equals(exam.getStatus()) || !audiences.includes(exam, student.getId())) {
             throw new ResourceNotFoundException("Examination not found.");
         }
         if (!bookingOpen(exam, now)) {
@@ -91,7 +104,7 @@ public class ExamBookingService {
             booking.changeStatus("BOOKED");
         }
         bookings.saveAndFlush(booking);
-        return view(exam, booking, now);
+        return view(exam, booking, now, true);
     }
 
     @Transactional
@@ -106,7 +119,8 @@ public class ExamBookingService {
         }
         booking.changeStatus("CANCELLED");
         bookings.saveAndFlush(booking);
-        return view(booking.getExamination(), booking, now);
+        return view(booking.getExamination(), booking, now,
+                audiences.includes(booking.getExamination(), student.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -148,12 +162,14 @@ public class ExamBookingService {
                 && (exam.getBookingClosesAt() == null || exam.getBookingClosesAt().isAfter(now));
     }
 
-    private StudentExam view(Examination exam, ExamBooking booking, OffsetDateTime now) {
+    private StudentExam view(Examination exam, ExamBooking booking, OffsetDateTime now, boolean eligible) {
         return new StudentExam(exam.getId(), exam.getTitle(), exam.getDescription(), exam.getStartsAt(),
                 exam.getEndsAt(), exam.getVenue(), exam.getCapacity(), exam.getMaxMarks(), exam.getStatus(),
                 exam.getBookingOpensAt(), exam.getBookingClosesAt(),
-                Math.max(0, exam.getCapacity() - taken(exam.getId())), bookingOpen(exam, now),
-                booking == null ? null : booking.getStatus());
+                Math.max(0, exam.getCapacity() - taken(exam.getId())), eligible && bookingOpen(exam, now),
+                booking == null ? null : booking.getStatus(),
+                exam.getSubject() == null ? null : exam.getSubject().getCode(),
+                exam.getSubject() == null ? null : exam.getSubject().getName());
     }
 
     private Booking view(ExamBooking booking) {

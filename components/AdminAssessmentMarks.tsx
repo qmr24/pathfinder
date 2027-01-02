@@ -40,12 +40,13 @@ export default function AdminAssessmentMarks({ assessmentId, maxMarks }: { asses
 
   return <div className="mt-4 rounded-lg bg-gray-50 p-3 sm:p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm font-medium text-navy-900">Enrolled students · maximum {maxMarks}</p>
+      <p className="text-sm font-medium text-navy-900">Students in this assessment · marks out of {maxMarks}</p>
       <div className="flex gap-2">
         <button type="button" disabled={busy || !saved} onClick={() => publish(true)} className={primaryButton}>Publish marks</button>
         <button type="button" disabled={busy || !saved} onClick={() => publish(false)} className={secondaryButton}>Unpublish</button>
       </div>
     </div>
+    <p className="mt-2 text-sm text-gray-600">Marks: a number from 0 to {maxMarks}, up to two decimal places. Grade and remarks are optional. Students see nothing until you publish.</p>
     <Notice feedback={feedback} />
     <LoadState loading={loading} error={error} onRetry={reload} what="the student roster" />
     <div className="mt-3 space-y-3">
@@ -55,12 +56,12 @@ export default function AdminAssessmentMarks({ assessmentId, maxMarks }: { asses
         return <form key={row.studentProfileId} aria-label={`Mark for ${name}`} onSubmit={(event) => save(event, row)} className="grid gap-2 border-t border-gray-200 pt-3 sm:grid-cols-[1fr_6rem_5rem_1fr_auto] sm:items-end">
           <p className="text-sm text-gray-800">{name}<span className="block text-xs text-gray-600">{row.status === "MISSING" ? "Not entered" : row.status === "PUBLISHED" ? "Published" : "Draft"}</span></p>
           <label className={labelClass}>Marks<input name="marks" required disabled={locked} type="number" min="0" max={maxMarks} step="0.01" defaultValue={row.marksObtained ?? ""} className={inputClass} /></label>
-          <label className={labelClass}>Grade<input name="grade" disabled={locked} maxLength={20} defaultValue={row.grade ?? ""} className={inputClass} /></label>
+          <label className={labelClass}>Grade<input name="grade" disabled={locked} maxLength={20} defaultValue={row.grade ?? ""} placeholder="A" className={inputClass} /></label>
           <label className={labelClass}>Remarks<input name="remarks" disabled={locked} maxLength={5000} defaultValue={row.remarks ?? ""} className={inputClass} /></label>
           <button disabled={busy || locked} className={secondaryButton}>Save draft</button>
         </form>;
       })}
-      {rows?.length === 0 && <p className="text-sm text-gray-600">No students are enrolled in this subject.</p>}
+      {rows?.length === 0 && <p className="text-sm text-gray-600">No students match this assessment’s audience. Check their batch and subject enrolments.</p>}
     </div>
   </div>;
 }
